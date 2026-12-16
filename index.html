@@ -1588,7 +1588,7 @@ async function run(kind,parts){
   const content=kind==='claude'
     ?parts.map(p=>p.pdf?{type:'document',source:{type:'base64',media_type:'application/pdf',data:p.pdf}}:{type:'image',source:{type:'base64',media_type:'image/jpeg',data:p.img}}).concat([{type:'text',text:txt}])
     :parts.map(p=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+p.img}})).concat([{type:'text',text:txt}]);
-  const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},70000);
+  const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},kind==='groqv'?30000:70000);
   try{return parse(await window.frStream(kind,[{role:'user',content}],SYS(),()=>{},ctl?ctl.signal:undefined))}finally{clearTimeout(t)}}
 async function extractAI(f){
   if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
@@ -1751,7 +1751,7 @@ function openAddSlip(){
     +'<button data-s=file style="'+btn+'">Choose a photo or PDF</button>'
     +'<button data-s=paste style="'+btn+'">Paste text from a slip</button>'
     +'<button data-s=no style="margin-top:4px;padding:10px;border:0;background:none;color:#555;width:100%">Close</button>';
-  ov.appendChild(box);document.body.appendChild(ov);const _lb=document.createElement('button');_lb.dataset.s='lens';_lb.textContent='Scan with Google Lens';_lb.style.cssText=box.querySelector('[data-s=scan]').style.cssText;const _sc=box.querySelector('[data-s=scan]');_sc.parentNode.insertBefore(_lb,_sc);_sc.textContent='Scan with camera (AI)';
+  ov.appendChild(box);document.body.appendChild(ov);const _sc=box.querySelector('[data-s=scan]');_sc.textContent='Scan with camera (AI)';
   box.onclick=ev=>{const b=ev.target.closest('[data-s]');if(!b)return;const a=b.dataset.s;ov.remove();
     if(a==='lens')openLens();else if(a==='scan')openScanner();else if(a==='file')up.click();else if(a==='paste')pasteSlip('',false)};
 }
@@ -1840,12 +1840,13 @@ async function readFiles(files){
       loader('Reading '+(files[n].name||'the photo')+(files.length>1?' ('+(n+1)+' of '+files.length+')':'')+'…');
       all.push(...await extract(files[n]))}
     if(my!==runId||!authed())return;
-    loader(null);toast(addRows(all))}
+    loader(null);const __m=addRows(all);toast(__m);try{reply(__m)}catch(_){}}
   catch(e){
     if(my!==runId)return;
     loader(null);
     const m=String(e&&e.message||e);
     toast(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'The AI is not reachable (check the connection or the gateway). Type the figures in the form.':'Could not read the slip: '+m.slice(0,160)+'. Type the figures in the form.');
+    try{reply('I could not read this photo automatically. The form has opened so you can type the figures in. Reason: '+m.slice(0,160))}catch(_){}
     manualSlip(window.__ocrRaw?parseSlip(window.__ocrRaw):null)}
   finally{if(my===runId){busy=false;loader(null)}}
 }
@@ -2199,6 +2200,6 @@ async function frDiagnose(){
 </script>
 <script>
 /* Camera button: when a photo is chosen, read it the same way as the scanner */
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='frCamIn'){var f=t.files&&t.files[0];t.value='';if(f)readFiles([f])}},true);
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='frCamIn'){var f=t.files&&t.files[0];t.value='';if(!f)return;if(!authed()){reply('Please sign in first, then take the photo again.');return}reply('Photo received. Reading the slip now; this takes up to about 30 seconds.');readFiles([f])}},true);
 </script>
 </body></html>
