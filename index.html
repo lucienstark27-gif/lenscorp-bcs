@@ -1241,7 +1241,7 @@ new MutationObserver(addBtn).observe(document.getElementById('app'),{childList:t
 const MDL='bcs_friday_model',VOX='bcs_friday_voice';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(_){return null}};
 let clockT=null,wxT=null,tab=null,pn=null,log=null,inp=null,micB=null,rec=null,listening=false,hist=[],busy=false,ctl=null,greeted=false;
-const authed=()=>typeof bcsAuthed==='function'&&bcsAuthed();
+window.authed=window.authed||(()=>typeof bcsAuthed==='function'&&bcsAuthed());
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 const css=document.createElement('style');
 css.textContent='#frT{position:fixed;right:0;bottom:120px;z-index:70;background:#0b3d2e;color:#fff;border:1px solid #d9c27a;border-right:0;border-radius:14px 0 0 14px;padding:10px 12px;font:700 13px system-ui,sans-serif;box-shadow:-2px 2px 10px rgba(0,0,0,.35);line-height:1.2;text-align:left;letter-spacing:.08em}#frT small{display:block;font-weight:400;font-size:10px;letter-spacing:0;opacity:.85}#frP{position:fixed;right:8px;bottom:64px;z-index:80;width:min(380px,calc(100vw - 16px));height:min(70vh,560px);display:none;flex-direction:column;background:#fff;color:#111;border:1px solid #0b3d2e;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);font:14px system-ui,sans-serif}#frP header{background:#0b3d2e;color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-radius:13px 13px 0 0;letter-spacing:.1em}#frP header span button{background:none;border:0;color:#fff;font-size:20px;line-height:1;padding:0 6px}#frL{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}#frL div{max-width:88%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}#frL .u{align-self:flex-end;background:#e6ece8}#frL .f{align-self:flex-start;background:#0b3d2e;color:#fff}#frS{display:none;padding:8px 10px;border-top:1px solid #ccc;font-size:12px}#frS input[type=text],#frS input[type=url]{width:100%;box-sizing:border-box;margin:4px 0;padding:7px;border:1px solid #888;border-radius:8px;font:13px system-ui,sans-serif}#frB{display:flex;gap:6px;padding:8px;border-top:1px solid #ddd;align-items:center}#frB input{flex:1;min-width:0;border:1px solid #888;border-radius:18px;padding:9px 12px;font:15px system-ui,sans-serif}#frB button{border:0;border-radius:50%;width:40px;height:40px;background:#0b3d2e;color:#fff;font-size:17px}#frB button.rec{background:#b3261e}#frQ{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px}#frQ button{border:1px solid #0b3d2e;background:#e6ece8;color:#0b3d2e;border-radius:14px;padding:5px 10px;font:12px system-ui,sans-serif}@media print{#frT,#frP,#fitb,#vlToast{display:none!important}}';
@@ -1253,6 +1253,7 @@ const pickVoice=()=>{if(!window.speechSynthesis)return null;const vs=speechSynth
 if(window.speechSynthesis){speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}
 const speak=(t,q)=>{if(ls(VOX)==='0'||!authed()||!window.speechSynthesis)return;try{if(!q&&speechSynthesis.speaking)speechSynthesis.cancel();speechSynthesis.resume();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1;u.lang='en-ZA';const v=VCACHE||pickVoice();if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(_){}};
 const reply=(t,q)=>{say(t,'f');hist.push({role:'assistant',content:t});speak(t,q)};
+window.reply=window.reply||reply;
 const click=a=>{const b=document.createElement('button');b.dataset.a=a;b.style.display='none';document.body.appendChild(b);b.click();b.remove()};
 const n2=x=>Number(x).toLocaleString('en-ZA',{maximumFractionDigits:1});
 function local(q){
@@ -1294,7 +1295,7 @@ function local(q){
 /* ---- AI brain: your gateway, only ever called while signed in ---- */
 const GW='https://api.openapis.online',GWK='admin',MODELS={claude:'claude-opus-5-5',gpt:'gpt-5.4'};
 /* Groq is the first choice for FRIDAY (fast). Paste your key below. If it is left as is, Groq is skipped. */
-const GROQ_MODEL='openai/gpt-oss-120b',GROQ_VISION='qwen/qwen3.8-27b',GROQ_VISION_MODELS=['qwen/qwen3.8-27b','meta-llama/llama-4-scout-17b-16e-instruct'];
+const GROQ_MODEL='openai/gpt-oss-120b',GROQ_VISION='openai/gpt-oss-120b',GROQ_VISION_MODELS=['openai/gpt-oss-120b'];
 const GROQ_OK=()=>!!ls('bcs_groq_key');
 window.frStream=(...a)=>authed()?stream(...a):Promise.reject(new Error('Please sign in first.'));
 const n0=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:0});
@@ -1354,6 +1355,10 @@ async function ask(q){
   const m=String(lastErr&&lastErr.message||'');
   w.textContent=(GROQ_OK()?'':'No Groq key is saved. Open the gear icon, paste your Groq key and press Save. ')+'FRIDAY could not reach the AI. '+(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'Check the internet connection. If it is fine, the browser may be blocking this file from calling the gateway (CORS).':m)+(errs.length?' Details: '+errs.join(' | '):'')+' Ask again in a moment.'}
 async function send(text){
+  try{return await sendInner(text)}
+  catch(e){busy=false;try{reply('FRIDAY hit an error on that command: '+((e&&e.message)||e)+'. Try again, or tell Mr Stuart.')}catch(_){}}
+}
+async function sendInner(text){
   const q=String(text||inp.value).trim();if(!q||!authed())return;
   if(busy&&window.__busySince&&Date.now()-window.__busySince>60000)busy=false;
   if(busy){reply('I am still finishing your last message. Send this again in a moment.');return}
@@ -1388,7 +1393,7 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y. <small style="font-size:10px;font-weight:400;opacity:.85">build 2026-12-16 11:30</small></b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" aria-label="Scan a receipt with the camera" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📷<input type="file" id="frCamIn" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y. <small style="font-size:10px;font-weight:400;opacity:.85">build 2026-12-16 11:30</small></b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" aria-label="Scan a receipt with the camera" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📷<input type="file" id="frCamIn" accept="image/*;capture=camera" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
   const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
@@ -1563,7 +1568,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 <script>
 /* ===== Till slips: take a photo or upload an image / PDF; FRIDAY reads it and fills the next free rows ===== */
 (()=>{
-const authed=()=>typeof bcsAuthed==='function'&&bcsAuthed();
+window.authed=window.authed||(()=>typeof bcsAuthed==='function'&&bcsAuthed());
 const toast=t=>{let d=document.getElementById('vlToast');if(!d){d=document.createElement('div');d.id='vlToast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:64px;z-index:90;background:#0b3d2e;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.35)';document.body.appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',9000)};
 const isPdf=f=>/pdf/i.test(f.type||'')||/\.pdf$/i.test(f.name||'');
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('Could not read the file.'));r.readAsDataURL(f)});
@@ -1599,9 +1604,9 @@ async function run(kind,parts){
   try{return parse(await window.frStream(kind,[{role:'user',content}],SYS(),()=>{},ctl?ctl.signal:undefined))}finally{clearTimeout(t)}}
 async function extractAI(f){
   if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
-  const gptFirst=(()=>{try{return localStorage.getItem('bcs_friday_model')==='gpt'}catch(_){return false}})(),order=(GROQ_OK()?['groqv']:[]).concat(gptFirst?['gpt','claude']:['claude','gpt']);let err=null;
+  const gptFirst=(()=>{try{return localStorage.getItem('bcs_friday_model')==='gpt'}catch(_){return false}})(),order=(GROQ_OK()?['groqv']:[]);let err=null;
   if(isPdf(f)){
-    if(f.size<=10e6){try{return await run('claude',[{pdf:await b64(f)}])}catch(e){err=e}}
+    
     let imgs;try{imgs=await pdfToImages(f)}catch(e){throw err&&!/PDF reader/.test(e.message)?err:e}
     for(const k of order.filter(k=>k!=='groqv'||imgs.length<=3)){try{return await run(k,imgs)}catch(e){err=e}}
     throw err}
@@ -1844,7 +1849,7 @@ async function readFiles(files){
     manualSlip(window.__ocrRaw?parseSlip(window.__ocrRaw):null)}
   finally{if(my===runId){busy=false;loader(null)}}
 }
-const mk=(acc,cam)=>{const i=document.createElement('input');i.type='file';i.accept=acc;if(cam)i.setAttribute('capture','environment');else i.multiple=true;i.style.display='none';
+const mk=(acc,cam)=>{const i=document.createElement('input');i.type='file';i.accept=acc;if(cam){i.setAttribute('capture','environment');i.setAttribute('accept','image/*;capture=camera')}else i.multiple=true;i.style.display='none';
   i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)readFiles(fs)};document.body.appendChild(i);return i};
 const cam=mk('image/*',true),up=mk('image/*,application/pdf,.pdf',false);
 window.tcReadSlips=readFiles;
@@ -2200,11 +2205,10 @@ function frTakePhoto(f){
   if(!f||__frSeen.has(f))return;__frSeen.add(f);window.__frGotFile=true;
   if(!authed()){reply('Please sign in first, then choose the photo again.');return}
   reply('Photo received: '+(f.name||'camera photo')+' ('+Math.max(1,Math.round(f.size/1024))+' KB). Reading the slip now.');
-  try{readFiles([f])}catch(e){reply('The photo could not be started: '+((e&&e.message)||e))}
+  try{Promise.resolve(readFiles([f])).catch(function(e){reply('The photo could not be read: '+((e&&e.message)||e))})}catch(e){reply('The photo could not be started: '+((e&&e.message)||e))}
 }
 function frFileChosen(e){var t=e.target;if(!t||!t.files||!t.files.length)return;if(t.id!=='frCamIn'&&t.id!=='frUpIn')return;var f=t.files[0];t.value='';frTakePhoto(f)}
 document.addEventListener('change',frFileChosen,true);
-document.addEventListener('input',frFileChosen,true);
 document.addEventListener('click',function(e){var l=e.target.closest&&e.target.closest('#frCam,#frUp');if(l){window.__frGotFile=false;window.__frPickAt=Date.now()}},true);
 /* If the camera or chooser closes without a photo, say so in the chat */
 document.addEventListener('visibilitychange',function(){
@@ -2308,4 +2312,5 @@ function frNavigate(q){
   return false;
 }
 </script>
+
 </body></html>
