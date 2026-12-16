@@ -1334,7 +1334,7 @@ async function groqVisionList(){
     const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+ls('bcs_groq_key')}});
     if(!r.ok)return fallback;
     const j=await r.json();
-    const ids=(j.data||[]).map(m=>m.id).filter(id=>/vision|llama-4|scout|maverick/i.test(id));
+    const ids=(j.data||[]).map(m=>m.id).filter(id=>/vision|llama-4|qwen3\.[6-9]/i.test(id));
     return ids.length?ids:fallback;
   }catch(_){return fallback}
 }
@@ -1435,7 +1435,7 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y. <small style="font-size:10px;font-weight:400;opacity:.85">build 2026-12-16 18:31 puter-first</small></b><span><button type="button" id="frEnd" title="End chat" style="margin-right:6px;padding:4px 8px;border:1px solid #d9c27a;border-radius:8px;background:none;color:#f3ecd2;font:12px system-ui,sans-serif">End chat</button><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" data-live="1" aria-label="Paste Google Lens text" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📋<input type="file" id="frCamIn" accept="image/*;capture=camera" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frLens" aria-label="Google Lens" title="Read a slip with Google Lens">\ud83d\udd0d</button><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y. <small style="font-size:10px;font-weight:400;opacity:.85">build 2026-12-16 puter+groq</small></b><span><button type="button" id="frEnd" title="End chat" style="margin-right:6px;padding:4px 8px;border:1px solid #d9c27a;border-radius:8px;background:none;color:#f3ecd2;font:12px system-ui,sans-serif">End chat</button><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" data-live="1" aria-label="Paste Google Lens text" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📋<input type="file" id="frCamIn" accept="image/*;capture=camera" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frLens" aria-label="Google Lens" title="Read a slip with Google Lens">\ud83d\udd0d</button><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Paste Lens text','paste google lens text'],['Scan with Lens','google lens'],['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
   const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
@@ -1666,7 +1666,7 @@ Return ONLY JSON, no other words, in exactly this shape: {"slips":[{"date":"YYYY
 One object per separate slip or invoice. If this picture is only part of a slip, fill in what is visible and leave the rest empty.
 supplier = the shop or company name, usually the first big line at the top (for example a service station name). supplier_vat_no = the supplier's VAT number, digits only, empty if none is printed. slip_no = the number after Receipt, Slip, Invoice or Ticket. serial = the number after S/N, empty if none. uti = the long code after UTI, copied exactly with its dashes, empty if none. description = what was bought in at most six words; on a card machine slip with no items write the kind of business, for example Fuel or Shop purchase. code = the best letter for this expense: ${codes}. paid_by = Cash, Card or EFT; a Debit or Credit card or Mastercard or Visa means Card. total = the amount paid in total including VAT, as a number, from the TOTAL, AMOUNT or TOTAL DUE line; for a fuel slip the rand amount paid, not the price per litre. vat = the VAT amount printed; if only a total is shown and the slip is for a VAT-able purchase, work out total x 15 / 115 to two decimals; 0 if the slip shows no VAT and you cannot tell. date = the printed date and time line such as 2026-02-10 15:43 becomes 2026-02-10; ignore handwriting; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.`;};
 
-const parse=out=>{const m=String(out).match(/\{[\s\S]*\}/);if(!m)throw new Error('FRIDAY could not read that slip.');const j=JSON.parse(m[0]);if(!j||!Array.isArray(j.slips)||!j.slips.length)throw new Error('I could not find a slip in that picture.');return j.slips.map(x=>{const serial=String(x.serial||'').trim(),uti=String(x.uti||'').trim(),rf=String(x.slip_no||'').trim();return Object.assign({},x,{serial,uti,ref:[serial?'S/N '+serial:'',rf?'Ref '+rf:'',uti?'UTI '+uti:''].filter(Boolean).join(' / ')})})};
+const parse=out=>{const m=String(out).replace(/<think>[\s\S]*?<\/think>/g,'').match(/\{[\s\S]*\}/);if(!m)throw new Error('FRIDAY could not read that slip.');const j=JSON.parse(m[0]);if(!j||!Array.isArray(j.slips)||!j.slips.length)throw new Error('I could not find a slip in that picture.');return j.slips.map(x=>{const serial=String(x.serial||'').trim(),uti=String(x.uti||'').trim(),rf=String(x.slip_no||'').trim();return Object.assign({},x,{serial,uti,ref:[serial?'S/N '+serial:'',rf?'Ref '+rf:'',uti?'UTI '+uti:''].filter(Boolean).join(' / ')})})};
 async function run(kind,parts){
   const txt='Read this and return the JSON.';
   const content=kind==='claude'
@@ -1734,49 +1734,60 @@ async function puterOCR(variants){
   for(const b64 of variants){const t=await puter.ai.img2txt('data:image/jpeg;base64,'+b64);if(t)texts.push(String(t))}
   return texts.join('\n');
 }
+/* Puter and Groq work together: Puter reads the picture into text, Groq sorts that text into the computation fields. */
+const errText=e=>String((e&&(e.message||(e.error&&e.error.message)))||(typeof e==='string'?e:JSON.stringify(e)));
+const limit=(p,ms,what)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error(what+' took too long.')),ms);p.then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)})});
+async function puterText(imgs,label){
+  const texts=[];let last=null;
+  for(let i=0;i<imgs.length;i++){
+    try{const t=(await limit(puterOCR([imgs[i]]),45000,'Puter')).trim();if(t)texts.push((imgs.length>1?'--- '+label+' '+(i+1)+' ---\n':'')+t)}catch(e){last=e}
+  }
+  if(!texts.length)throw new Error(last?'Puter: '+errText(last):'Puter found no text in the picture.');
+  return texts.join('\n')}
+async function groqRead(text,note){
+  const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},30000);
+  const sys=SYS()+'\nYou are given the OCR text of the slip, not the picture. '+note+' The text may contain reading mistakes; use only what is there.';
+  try{return parse(await window.frStream('groq',[{role:'user',content:'Read this slip text and return the JSON.\n\n'+text}],sys,()=>{},ctl?ctl.signal:undefined))}finally{clearTimeout(t)}}
+/* Shows in the chat what was read, before it goes into the computation */
+function showRead(slips,text,who){
+  const seen=amts(text);
+  const lines=slips.map(x=>{const t=num(x.total),v=num(x.vat);
+    return (x.supplier||'Supplier not read')+' | '+(x.date||'date not read')+' | total R'+t.toFixed(2)+(v?' | VAT R'+v.toFixed(2):'')+(x.description?' | '+x.description:'')+(x.code?' (code '+x.code+')':'')
+      +(t&&!seen.some(a=>Math.abs(a-t)<0.005)?' - CHECK: this total is not in the text Puter read':'')});
+  try{reply(who+' read: '+lines.join('; '))}catch(_){}}
+/* Text in, slips out: Groq first, the phone's own rules if Groq is not available */
+async function textToSlips(text,note){
+  window.__ocrRaw=text;
+  let why='no Groq key is saved (open the gear icon and save it)';
+  if(GROQ_OK()){
+    try{loader('Groq is sorting the text…')}catch(_){}
+    try{const r=(await groqRead(text,note)).filter(x=>num(x.total)>0);if(r.length){showRead(r,text,'Groq');return r}why='Groq found no total'}
+    catch(e){why=errText(e).slice(0,120)}
+  }
+  const sl=parseSlip(text.replace(/^--- .*---$/gm,''));
+  if(sl.total){try{reply('Groq was not used: '+why+'. Basic reading used instead.')}catch(_){}showRead([sl],text,'Basic reader');return [sl]}
+  throw new Error('The text was read but no total was found ('+why+').')}
 async function extractAI(f){
   if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
-  const gptFirst=(()=>{try{return localStorage.getItem('bcs_friday_model')==='gpt'}catch(_){return false}})(),order=(GROQ_OK()?['groqv']:[]);let err=null;
+  let imgs,label,note,err=null;
   if(isPdf(f)){
-    
-    let imgs;try{imgs=await pdfToImages(f)}catch(e){throw err&&!/PDF reader/.test(e.message)?err:e}
-    for(const k of order.filter(k=>k!=='groqv'||imgs.length<=3)){try{return await run(k,imgs)}catch(e){err=e}}
-    throw err||new Error('Friday needs your Groq key to read the photo. Save it with the gear icon, then press Read photo with Friday.')}
-  /* Puter first: free, no key. If it reads a total, use it and skip Groq. */
-  try{
-    const pv=await photoVariants(f);
-    try{reply('Reading the slip with the free Puter reader first.')}catch(_){}
-    const txt=await puterOCR(pv);
-    const sl=parseSlip(txt);
-    if(sl&&(sl.total||sl.supplier))return [sl];
-    err=new Error('The free reader found no total on the slip.');
-  }catch(e){err=e}
-  /* Tall slip photo: read it in bands first so no lines are skipped */
-  if(order.length){
+    imgs=(await pdfToImages(f)).map(p=>p.img);label='PAGE';note='Each PAGE section is a page of the same file.';
+  }else{
+    /* A long slip is read in overlapping parts so the small print stays sharp */
     let bands=null;try{bands=await sliceBands(f,1400)}catch(_){bands=null}
-    if(bands&&bands.length){
-      const got=[];let lastErr=null;
-      for(let b=0;b<bands.length;b++){
-        try{loader('Reading part '+(b+1)+' of '+bands.length+'…')}catch(_){}
-        for(const k of order){try{const r=await run(k,[{img:bands[b]}]);if(r&&r.length){got.push(...r);break}}catch(e){lastErr=e}}
-      }
-      if(got.length){const mg=mergeSlips(got);if(mg.total||mg.supplier)return [mg]}
-      err=lastErr||err;
-    }
+    if(bands&&bands.length){imgs=bands;label='PART';note='The PART sections are overlapping pieces of ONE slip: return one slip and do not count repeated lines twice.'}
+    else{imgs=await photoVariants(f);label='READ';note='The READ sections are two readings of the SAME picture: do not return it twice.'}
   }
-  const variants=await photoVariants(f);const parts=[{img:variants[0]}];
-  const LBL={groqv:'Groq vision',claude:'Claude',gpt:'GPT'};
-  try{reply(GROQ_OK()?'Reading the slip with the AI. Groq vision first.':'No Groq key is saved on this phone, so Groq vision was skipped. Open the gear icon, paste your Groq key and press Save.')}catch(_){}
-  for(const k of order){for(const img of variants){try{const r=await run(k,[{img}]);if(r.some(x=>x.total))return r;err=new Error('no total found');}catch(e){err=e}}}
-  for(const k of order.slice(0,0)){try{return await run(k,parts)}catch(e){err=e;try{reply((LBL[k]||k)+' could not read it: '+String((e&&e.message)||e).slice(0,160))}catch(_){}}}
-  try{reply('Trying the free Puter reader (no key needed).')}catch(_){}
   try{
-    const txt=await puterOCR(variants);
-    const sl=parseSlip(txt);
-    if(sl&&(sl.total||sl.supplier))return [sl];
-    err=new Error('The free reader read the photo but found no total.');
+    try{loader('Puter is reading the picture…')}catch(_){}
+    return await textToSlips(await puterText(imgs,label),note);
   }catch(e){err=e}
-  throw err||new Error('Friday needs your Groq key to read the photo. Save it with the gear icon, then press Read photo with Friday.')}
+  /* Backup: let a Groq vision model look at the picture itself */
+  if(GROQ_OK()){
+    try{loader('Trying Groq on the picture itself…')}catch(_){}
+    try{const r=(await run('groqv',[{img:imgs[0]}])).filter(x=>num(x.total)>0);if(r.length&&label!=='PART'&&!(isPdf(f)&&imgs.length>1)){showRead(r,(r.map(x=>num(x.total).toFixed(2))).join(' '),'Groq vision');return r}}catch(_){}
+  }
+  throw err}
 /* Offline reader: used when the AI cannot be reached. Reads the text on the phone and fills the slip fields. The photo is not stored. */
 const amt=x=>{let y=String(x).replace(/\s/g,'');if(/,\d{2}$/.test(y))y=y.replace(/\./g,'').replace(',','.');else y=y.replace(/,/g,'');const n=parseFloat(y);return isNaN(n)?null:n};
 const amts=s=>(String(s).match(/\d{1,3}(?:[ ,.]\d{3})*[.,]\d{2}\b|\d+[.,]\d{2}\b/g)||[]).map(amt).filter(n=>n!=null);
@@ -1895,7 +1906,7 @@ async function extract(f){
   window.__lastPhoto=f;
   if(isPdf(f)){
     let pages=null;try{pages=await pdfPages(f)}catch(_){pages=null}
-    if(pages){const slips=pages.filter(t=>t.trim()).map(parseSlip).filter(x=>x.total);if(slips.length)return slips}
+    if(pages){const text=pages.filter(t=>t.trim()).join('\n--- NEXT PAGE ---\n');if(text){try{return await textToSlips(text,'This is the text of a PDF; it may hold more than one slip or invoice.')}catch(_){}}}
   }
   return await extractAI(f);
 }
@@ -2467,7 +2478,7 @@ function frOpenUpload(){
 </script>
 <script>
 /* Build label: shows which version of this file is running */
-document.title='LENSCORP (PTY) LTD - FRIDAY build 2026-12-16 18:31 puter-first';
+document.title='LENSCORP (PTY) LTD - FRIDAY build 2026-12-16 puter+groq';
 </script>
 <script>
 /* Computation: slips are added by pasting text from Google Lens here. Photos are uploaded only in the FRIDAY chat. */
