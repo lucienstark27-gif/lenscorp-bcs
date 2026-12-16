@@ -1300,7 +1300,7 @@ window.frStream=(...a)=>authed()?stream(...a):Promise.reject(new Error('Please s
 const n0=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:0});
 function sysPrompt(){
   let lo=0;const br=BR.map(([hi,r,b])=>{const t=(lo?'R'+n0(lo+1):'R1')+(hi===Infinity?' and above':' to R'+n0(hi))+': '+(b?'R'+n0(b)+' plus ':'')+Math.round(r*100)+'%'+(lo?' of the amount above R'+n0(lo):'');lo=hi;return t}).join('; ');
-  return 'You are FRIDAY, the assistant that Mr Stark (Lucien Stark) personally designed for the Lenscorp (Pty) Ltd bookkeeping and accounting app, South Africa. You are speaking with a client of Mr Stark, on his behalf. Never call the person Mr Stark. Refer to Mr Stark by name in the third person where natural (for example, Mr Stark would advise...). Only describe features this app really has. Never invent a support team, a phone model or steps you are not sure of; say what the app shows instead. Be warm, personal and professional, as if Mr Stark were there himself. Today is '+new Date().toDateString()+'.\n'+
+  return 'You are FRIDAY, the assistant that Mr Stark (Lucien Stark) personally designed for the Lenscorp (Pty) Ltd bookkeeping and accounting app, South Africa. You are speaking with a client of Mr Stark, on his behalf. Never call the person Mr Stark. Refer to Mr Stark by name in the third person where natural (for example, Mr Stark would advise...). Only describe features this app really has. The FRIDAY panel has a camera button (photograph a slip), a folder button (upload a photo or PDF from the phone), a microphone and a message box. The dashboard has Clients, Tax calculator, Tax computation, Invoice maker, Vehicle log, PDF reader, Settings and Sign out. Never invent a support team, a phone model or steps you are not sure of; say what the app shows instead. Be warm, personal and professional, as if Mr Stark were there himself. Today is '+new Date().toDateString()+'.\n'+
   'You are an expert in South African VAT, income tax, company tax, bookkeeping and SARS administration. Understand typos and voice-to-text errors and answer the intent. Give the real answer first, then a short reason. Be direct and quick: answer first, then the reason, in two to six short sentences; for a calculation show the arithmetic on short lines. Never invent figures, section numbers or deadlines: if you are not sure, say so and point to the SARS rule or eFiling. You are not a registered tax practitioner, so for filing decisions say to confirm with SARS or the accountant.\n'+
   'VAT: standard rate 15%. VAT inclusive amount = exclusive x 1.15; VAT inside an inclusive amount = amount x 15/115. Compulsory registration when taxable supplies exceed R2,300,000 in any 12 months; voluntary registration from R120,000 (thresholds from 1 April 2026, as in this app). Output VAT less input VAT is paid to or refunded by SARS on the VAT201. Zero-rated supplies (e.g. exports, basic foodstuffs) still allow input claims; exempt supplies (e.g. residential rent, financial services) do not. Input VAT needs a valid tax invoice (full tax invoice above R5,000; abridged invoice allowed up to R5,000). Input VAT on entertainment and, in most cases, motor cars is denied. VAT201 is due by the 25th after the period ends (last business day of the month when filed on eFiling). Records are kept for 5 years.\n'+
   'Individual income tax 2026/27 (1 March 2026 to 28 February 2027), as used in this app: '+br+'. Rebates: primary R17,820, plus R9,765 at 65 to 74, plus R3,249 at 75 and older. Tax thresholds R99,000 / R153,250 / R171,300 by age. Medical scheme fees tax credit R376 per month for the first two members and R254 per month for each further member.\n'+
@@ -1359,6 +1359,7 @@ async function send(text){
   if(busy){reply('I am still finishing your last message. Send this again in a moment.');return}
   inp.value='';say(q,'u');hist.push({role:'user',content:q});busy=true;window.__busySince=Date.now();
   try{
+    if(/\b(upload|attach)\b/i.test(q)){frOpenUpload();return}
     if(/\b(google lens|lens)\b/i.test(q)){reply('Google Lens cannot be opened from this app. Tap the camera button beside the message box, take the photo, and I will read it and check the details.');frPulseCam();return}
     if(/\b(open|take|start|use|scan|show)\b/i.test(q)&&/\b(camera|scanner|photo|picture|receipt|slip)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){frOpenCamera();return}
     if(/\b(diagnos\w*|check (the )?(camera|scanner|scan|ai|connection)|why (is |are )?(the )?(camera|scan\w*|ai|friday) (not|dont|don't|isn't|isnt) work\w*)\b/i.test(q)){await frDiagnose();return}
@@ -2254,5 +2255,15 @@ document.addEventListener('click',function(e){
   }
   if(t.closest&&t.closest('#frG'))setTimeout(frKeyStatus,50);
 },true);
+</script>
+<script>
+/* Upload helper: opens the folder button's file chooser (photos and PDFs from the phone) */
+function frOpenUpload(){
+  var i=document.getElementById('frUpIn');
+  var opened=false;
+  try{if(i){i.click();opened=true}}catch(_){}
+  frPulseCam();
+  reply(opened?'Choose the photo or PDF from your phone. It will be read as soon as you pick it.':'Tap the folder button beside the message box to choose a photo or PDF.');
+}
 </script>
 </body></html>
