@@ -1349,6 +1349,8 @@ async function ask(q){
 async function send(text){
   const q=String(text||inp.value).trim();if(!q||busy||!authed())return;inp.value='';say(q,'u');hist.push({role:'user',content:q});busy=true;
   try{
+    if(/\b(diagnos\w*|check (the )?(camera|scanner|scan|ai|connection)|why (is |are )?(the )?(camera|scan\w*|ai|friday) (not|dont|don't|isn't|isnt) work\w*)\b/i.test(q)){await frDiagnose();return}
+    if(/\b(scan|camera|photo|picture|receipt|slip)\b/i.test(q)&&/\b(open|take|scan|start|use)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){reply('Opening the camera. Photograph the slip and I will read it and check the details.');cam.click();return}
     const online=navigator.onLine!==false;
     const taxy=/\b(vat|tax|invoice|vat201|sars|company|income|rebate|provisional|itr14)\b/i.test(q);
     if(!online){
@@ -1372,13 +1374,13 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><button type="button" id="frCam" aria-label="Scan a receipt with the camera">📷</button><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
   const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
   u.onchange=()=>{ls(MDL,u.value)};v.onchange=()=>{ls(VOX,v.checked?'1':'0');if(!v.checked)try{speechSynthesis.cancel()}catch(_){}};
   pn.querySelector('#frG').onclick=()=>{S.style.display=S.style.display==='block'?'none':'block'};
-  pn.querySelector('#frX').onclick=()=>open(false);pn.querySelector('#frN').onclick=()=>send();micB.onclick=mic;
+  pn.querySelector('#frX').onclick=()=>open(false);pn.querySelector('#frMin').onclick=()=>open(false);pn.querySelector('#frFS').onclick=()=>frToggleFull();pn.querySelector('#frCam').onclick=()=>cam.click();pn.querySelector('#frN').onclick=()=>send();micB.onclick=mic;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
   tab.onclick=()=>open(true)}
 const FRI_NAME='Mr Stuart';
@@ -1788,6 +1790,7 @@ function addRows(list){
   const notes=[],dups=[];let added=0;
   list.forEach(sl=>{
     if(isDup(sl)){dups.push((sl.supplier||'Slip')+' R'+num(sl.total).toFixed(2)+(sl.ref?' ref '+sl.ref:''));return}
+    frCheckSlip(sl).forEach(x=>notes.push((sl.supplier||'Slip')+': '+x));
     let sh=TCD.sheets[tcSh],i=sh.rows.findIndex(r=>r.every(x=>String(x).trim()===''));
     if(i<0){TCD.sheets.push(tcNew());tcSh=TCD.sheets.length-1;sh=TCD.sheets[tcSh];i=0}
     const code=String(sl.code||'').trim().toUpperCase().slice(0,1),total=num(sl.total),vat=num(sl.vat),vno=String(sl.supplier_vat_no||'').replace(/\D/g,''),what=categoryFor(sl);
@@ -2149,5 +2152,35 @@ function frCalc(q){
 /* FRIDAY memory: the last 12 messages are kept on this phone and restored when the app opens */
 try{const h=JSON.parse(localStorage.getItem('bcs_friday_hist')||'[]');if(Array.isArray(h)&&h.length)hist=h.slice(-12)}catch(_){}
 setInterval(function(){try{localStorage.setItem('bcs_friday_hist',JSON.stringify(hist.slice(-12)))}catch(_){}},3000);
+</script>
+<script>
+/* FRIDAY admin helpers: full-screen panel, and checks on every scanned slip before it is loaded */
+(function(){var st=document.createElement('style');st.textContent='#frP.frFull{left:0!important;right:0!important;top:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;border-radius:0!important}';document.head.appendChild(st)})();
+function frToggleFull(){var p=document.getElementById('frP');if(p)p.classList.toggle('frFull')}
+function frCheckSlip(sl){
+  var out=[],t=num(sl.total),v=num(sl.vat);
+  if(!t)out.push('total not read: type it in');
+  if(!sl.date||!/^\d{4}-\d{2}-\d{2}$/.test(String(sl.date)))out.push('date not read clearly: check it');
+  else if(new Date(sl.date)>new Date(Date.now()+86400000))out.push('date is in the future: check it');
+  if(t&&v&&Math.abs(v-t*15/115)>1)out.push('VAT on the slip R'+v.toFixed(2)+' does not match 15/115 of R'+t.toFixed(2)+' (R'+(t*15/115).toFixed(2)+'): check the VAT figure');
+  if(t>=5000&&!String(sl.supplier_vat_no||'').replace(/\D/g,''))out.push('above R5,000 needs a full tax invoice with the supplier VAT number');
+  return out;
+}
+</script>
+<script>
+/* FRIDAY self-check: tells you exactly which part of the camera, scanner or AI is not working */
+async function frDiagnose(){
+  var L=[];
+  L.push('Page address: '+location.protocol+(window.isSecureContext?' (secure)':' (NOT secure)')+(location.protocol==='https:'?'':'. Open the app from its https GitHub address; the camera and the AI need it.'));
+  L.push('Internet: '+(navigator.onLine?'connected':'NOT connected'));
+  L.push('Phone camera button: '+(cam?'ready':'missing'));
+  L.push('Live camera viewer: '+(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'available':'not available in this browser (the phone camera button still works)'));
+  L.push('Groq key on this phone: '+(ls('bcs_groq_key')?'saved':'not saved (FRIDAY asks once)'));
+  try{var r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+(ls('bcs_groq_key')||'none')}});L.push('Groq AI: '+(r.ok?'working':'reachable but status '+r.status+(r.status===401?' (key rejected: paste a new key)':'')))}catch(e){L.push('Groq AI: NOT reachable (browser or network block)')}
+  try{var g=await fetch(GW+'/openai/v1/models',{headers:{'Authorization':'Bearer '+GWK}});L.push('Claude/GPT gateway: '+(g.ok?'working':'reachable but status '+g.status))}catch(e){L.push('Claude/GPT gateway: NOT reachable')}
+  try{await loadPdfJs();L.push('PDF reader: ready')}catch(e){L.push('PDF reader: '+e.message)}
+  try{if(!window.Tesseract)await new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('blocked'))};document.head.appendChild(sc)});L.push('Offline photo reader: ready')}catch(e){L.push('Offline photo reader: NOT loaded (needs the internet once)')}
+  reply(L.join(' | '));
+}
 </script>
 </body></html>
