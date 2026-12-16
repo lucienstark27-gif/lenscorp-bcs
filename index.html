@@ -432,6 +432,7 @@ if(x.d<TY0||x.d>TY1)return;
 if(x.a>0)F.rec+=x.a;
 else if(k.includes('(review)')||k==='Cash withdrawals')F.rev-=x.a;
 else{F.exp-=x.a;if(['Bank charges','Airtime & data','Hardware & supplies'].includes(k))F.cl-=x.a}});
+try{const B=tcBooks(c);F.rec=B.rec;F.exp=B.exp;F.rev=B.left}catch(_){}
 for(const k in F)F[k]=r2(F[k]);F.ded=r2(F.exp+(TALL?F.rev:0));
 F.out=reg?r2(F.rec*15/115):0;F.inn=reg?r2(F.cl*15/115):0;return F};
 function tfill(){const ids={inc:['t1','t2'],vat:['v1','v4','v5','v6'],co:['c1']}[ttab],c=tcli(),set=(i,v)=>{const el=$('#'+i);if(el)el.value=v};
@@ -672,7 +673,7 @@ dbm=(c,x)=>c.tx.some(t=>t.a<0&&Math.abs(Math.abs(t.a)-x.am)<.005&&Math.abs((new 
 cmpF=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=()=>rej('Could not read that file');r.onload=()=>{if(f.type==='application/pdf'){return f.size>1.5e6?rej('That PDF is larger than 1.5 MB. Please compress it or photograph it instead.'):res(r.result)}const im=new Image();im.onerror=()=>rej('That file is not a picture or PDF');im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),cz=document.createElement('canvas');cz.width=Math.round(im.width*k);cz.height=Math.round(im.height*k);const g=cz.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cz.width,cz.height);g.drawImage(im,0,0,cz.width,cz.height);res(cz.toDataURL('image/jpeg',.72))};im.src=r.result};r.readAsDataURL(f)});
 function dcs(c){const L=(c.docs||[]).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0),T=L.reduce((a,x)=>a+x.am,0),V=L.reduce((a,x)=>a+(x.vat||0),0),t0=new Date().toISOString().slice(0,10),
 cats=CATS.slice(5).map(k=>k.replace(' (review)','')).concat(['Rent','Insurance','Salaries & wages','Professional fees','Vehicle & repairs','Stationery & office']);
-return H2('Documents')+`<div class=card><h3>Upload an invoice, receipt or slip</h3><p class=mut>Take a photo or choose a picture or PDF, then capture the details so it can be used for the books and the VAT.</p><div class=f>
+return H2('Documents')+`<div class=card><h3>Upload an invoice, receipt or slip</h3><p class=mut>Take a photo or choose a picture or PDF, and the details are filled in for you. Check them, then save.</p><div class=bar><button type=button class=p id=dcambtn>📷 Take photo</button><span id=dread class=mut role=status></span></div><input type=file id=dcam accept="image/*" capture=environment hidden><div class=f>
 <label>File (photo or PDF)<input type=file id=dfile accept="image/*,application/pdf"></label>
 <label>Document type<select id=dty><option value=inv>${DTL.inv}<option value=rcp>${DTL.rcp}<option value=slp>${DTL.slp}<option value=oth>${DTL.oth}</select></label>
 <label>Date on document<input type=date id=dd0 value=${t0}></label>
@@ -887,7 +888,7 @@ function vlLogHTML(from,to){
   const avgK=fl>0?fd/fl:null, avgP=tl>0?tc/tl:null;
   const period=(from||to)?`${from||'first trip'} to ${to||'latest trip'}`:'All trips';
   return vlHead('Vehicle log: trip record')+
-    `<div class=meta>Vehicle reg: <b>${e(VL.reg)||'&ndash;'}</b> &nbsp; Default driver: <b>${e(VL.drv)||'&ndash;'}</b> &nbsp; Period: <b>${e(period)}</b> &nbsp; Trips: <b>${rows.length}</b></div>`+
+    `<div class=meta>Vehicle reg: <b>${e(VL.reg)||'&ndash;'}</b> &nbsp; Default driver: <b>${e(VL.drv)||'&ndash;'}</b> &nbsp; Period: <b>${e(period)}</b> &nbsp; Trips: <b>${rows.length}</b> &nbsp; Tax deductible (fuel): <b>R ${vlF(tc,2)}</b> &nbsp; Tax at 27%: <b>R ${vlF(tc*.27,2)}</b></div>`+
     `<table><colgroup><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:14%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:5.5%"><col style="width:7%"><col style="width:5.5%"><col style="width:5%"><col style="width:8%"><col style="width:8%"></colgroup><thead>${vlCols}</thead><tbody>${body}${('<tr class=blank>'+'<td></td>'.repeat(13)+'</tr>').repeat(Math.max(0,VL_ROWS-rows.length))}</tbody>`+
     `<tfoot><tr><th colspan=6>Totals</th><th class=r>${vlF(td,1)}</th><th class=r>${vlF(tl,2)}</th><th class=r>${vlF(tc,2)}</th><th class=r>${vlF(avgP,2)}</th><th class=r>${vlF(avgK,2)}</th><th colspan=2></th></tr></tfoot></table>`+
     vlFoot();
@@ -927,12 +928,13 @@ function vlp(){
   });
   const today=new Date().toISOString().slice(0,10);
   const avgK=fl>0?fd/fl:null, avgP=tl>0?tc/tl:null;
-  const K=[['Total distance (km)',vlF(td,1)],['Total fuel (litres)',vlF(tl,2)],['Total fuel cost (R)','R '+vlF(tc,2)],['Average km per litre',vlF(avgK,2)],['Average price per litre (R)',avgP==null?'\u2013':'R '+vlF(avgP,2)],['Trips logged',String(rows.length)]];
+  const K=[['Total distance (km)',vlF(td,1)],['Total fuel (litres)',vlF(tl,2)],['Total fuel cost (R)','R '+vlF(tc,2)],['Average km per litre',vlF(avgK,2)],['Average price per litre (R)',avgP==null?'\u2013':'R '+vlF(avgP,2)],['Trips logged',String(rows.length)],['Tax deductible, fuel (R)','R '+vlF(tc,2)],['Tax at 27% (R)','R '+vlF(tc*.27,2)]];
   return `<style>@media print{.vlnp{display:none!important}}.vlw{overflow-x:auto}.vlw table{width:100%;border-collapse:collapse}.vlw th,.vlw td{padding:6px 7px;text-align:left;white-space:nowrap;vertical-align:top}.vlw td.r,.vlw th.r{text-align:right}</style>`+
   `<div class=mut><button class=lk data-a=home>Dashboard</button> &rsaquo; Vehicle log</div>`+
   `<h1>Company vehicle log</h1>`+`<div class=card vlnp><h3>Print</h3><div class=bar style="flex-wrap:wrap;gap:10px"><label>From <input id=vl_from type=date></label><label>To <input id=vl_to type=date></label><button class=pb data-a=vlprint>Print log</button><button class=pb data-a=vlblank>Download blank copy</button></div><p class=mut style="margin:8px 0 0">Leave the dates empty to print every trip. Print log prints your trips in landscape. Download blank copy saves an empty PDF sheet to fill in by pen.</p></div>`+
   `<div class=card><div class=bar style="flex-wrap:wrap;gap:10px"><label>Vehicle reg <input id=vl_vreg value="${e(VL.reg)}" placeholder="e.g. ABC 123 GP"></label><label>Default driver <input id=vl_vdrv value="${e(VL.drv)}"></label></div></div>`+
   `<div class="kpis">${K.map(([l,v])=>`<div class="card kpi"><span class=mut>${l}</span><b>${v}</b></div>`).join('')}</div>`+
+  `<div class="card vlnp"><h3>Upload or photograph a document</h3><div class=bar style="flex-wrap:wrap;gap:10px"><button type=button class=pb id=vl_cambtn>📷 Take photo</button><button type=button class=pb id=vl_filebtn>📄 Upload document</button></div><p class=mut style="margin:8px 0 0">Fuel slip, trip sheet or PDF. The figures are read and worked out for you.</p><input type=file id=vl_cam accept="image/*" capture=environment hidden><input type=file id=vl_file accept="image/*,application/pdf,.pdf" multiple hidden></div>`+
   `<div class="card vlnp"><h3>Add trip</h3><div class=bar style="flex-wrap:wrap;gap:10px">`+
   `<label>Date <input id=vl_d type=date value="${today}"></label>`+
   `<label>Driver <input id=vl_dr></label>`+
@@ -1009,10 +1011,13 @@ document.addEventListener('click',async ev=>{
 .tcs input{width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;margin:0!important;padding:0 1px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#000!important;font:10px Arial,sans-serif!important;box-shadow:none!important}
 .tcs select{width:100%!important;min-width:0!important;height:100%!important;font:10px Arial,sans-serif!important;border:0!important;background:transparent!important;padding:0!important;color:#000!important}
 .tcs input[type=checkbox]{width:auto!important;height:auto!important;margin:0 auto!important;display:block}
-.tcs .tc-chk{text-align:center}
+.tcs .tc-chk{text-align:center;white-space:nowrap}
+.tcs .tc-chk input[type=checkbox]{display:inline-block;vertical-align:middle;margin:0 4px 0 0!important}
+.tcs .tc-x{display:inline-block;vertical-align:middle;width:17px;height:17px;padding:0;margin:0;border:1px solid #b33;border-radius:50%;background:#fff;color:#b00;font:700 13px/13px Arial,sans-serif;cursor:pointer}
 .tcs input:focus{background:#fff6c9!important;outline:1px solid #0b3d2e}
 .tcs tr.tc-r td{height:7mm}.tcs tr.tc-s td{background:#e6ece8!important;font-weight:700!important}
 .tcs .tc-num,.tcs .tc-num input{text-align:right}
+.tcs input[data-ph]::placeholder{color:#000;opacity:1}
 .tcs .tc-tips{margin-top:4px;font-size:8.8px}.tcs .tc-tips div{margin-bottom:2px}
 .tcs .tc-two{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6mm;min-height:0;padding-bottom:2mm}
 .tcs .tc-col{display:flex;flex-direction:column;gap:3mm;min-height:0}
@@ -1041,11 +1046,11 @@ let tcPg=1,tcSh=0;
    Slips with no client chosen go to a separate 'unlinked' sheet, so nothing lands in another client's sheet. */
 let TCID=undefined;
 const tcLegacy=()=>{try{return JSON.parse(localStorage.getItem(TCK_BASE))}catch(_){return null}};
-const tcSave=()=>{const c=tcli()||null;
+const tcSave=()=>{const c=S.clients.find(z=>z.id===TCID)||null;
   if(c){c.tcomp=TCD;try{save()}catch(_){}}
   else{try{localStorage.setItem(tcKeyFor('unlinked'),JSON.stringify(TCD))}catch(_){}}};
 window.tcSync=function(){
-  const c=tcli()||null,id=c?c.id:'unlinked';
+  const c=cur()||null,id=c?c.id:'unlinked';
   if(TCID===id&&TCD&&Array.isArray(TCD.sheets))return;
   TCID=id;TCK=tcKeyFor(id);
   let sheet=null;
@@ -1058,26 +1063,53 @@ window.tcSync=function(){
 const tcV=x=>{let s=String(x??'').replace(/[R\s]/gi,'');s=s.includes('.')?s.replace(/,/g,''):s.replace(',','.');const n=parseFloat(s);return isNaN(n)?0:n};
 const tcM=(n,has)=>has?n.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
 const TC_CATS=[['A','Stationery and printing'],['B','Phone and internet'],['C','Rent, water and electricity'],['D','Fuel and travel'],['E','Vehicle repairs and insurance'],['F','Salaries and wages'],['G','Bank charges and interest'],['H','Professional fees and software'],['I','Advertising'],['J','Repairs and maintenance'],['K','Meals and entertainment'],['L','Equipment (assets)'],['M','Other']];
-const TC_COLS=[['Date',7],['Supplier (shop) name',15],['Supplier VAT no.',10],['Slip / invoice no.',9],['What was bought',18],['Code A–M',5],['Paid by (cash / card / EFT)',8],['Total incl. VAT (R)',9],['VAT claimable (R)',8],['Excl. VAT (R)',7],['Slip filed ✓',4]];
+const TC_COLS=[['Date',7],['Supplier (shop) name',15],['Supplier VAT no.',10],['Slip / invoice no.',9],['What was bought',16],['Code A–M',5],['Paid by (cash / card / EFT)',8],['Total incl. VAT (R)',9],['VAT claimable (R)',8],['Excl. VAT (R)',7],['Slip filed ✓',6]];
+/* ONE calculation for the computation page, ITR14, tax calculator and FRIDAY: each slip counts once, plus bank payments that have no slip */
+const TC_MAP={'Employee salary':'F','Service provider (Lucien)':'H','Supplier / materials':'M','Spares / maintenance':'J','Spares / tyres / maintenance':'E','Business expenses':'M','Travel / toll':'D','Fuel':'D','Leisure / accommodation':'D','Accommodation':'D','Meals':'K','Municipal bills':'C','Rent':'C','Service fee':'G','Training':'H','PPE':'M','Office supplies monthly / tools equipment':'A'};
+function tcPeriod(f){const y=/^\d{4}$/.test(String((f||{}).ya||'').trim())?+f.ya:2027;return{y,from:(y-1)+'-03-01',to:y+'-02-'+new Date(y,2,0).getDate()}}
+function tcBooks(c,data){
+  data=data||(TCID===c.id?TCD:c.tcomp)||{sheets:[],f:{}};
+  const VR=c.vatReg===true,P=tcPeriod(data.f),B={P,rec:0,recRev:0,by:{},has:{},inp:0,inL:0,matched:0,ledOnly:0,slipOnly:0,left:0,cap:0,outN:0,outAmt:0,chk:0,anyL:false,anyS:false};
+  if(data.blank)return B;
+  const inP=d=>d>=P.from&&d<=P.to,tx=c.tx||[],pays=tx.filter(x=>x.a<0&&!LOAN.includes(cat(x))),used=new Set();
+  const add=(k,v)=>{B.by[k]=(B.by[k]||0)+v;B.has[k]=true};
+  (data.sheets||[]).forEach(s=>s.rows.forEach(r=>{
+    const t=tcV(r[7]);if(!(t>0))return;B.anyS=true;
+    const d=String(r[0]||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!inP(d)){B.outN++;B.outAmt+=t;return}
+    const paid=String(r[6]||''),days=/card/i.test(paid)?5:31;let hit=null,gap=1e9;
+    if(!/cash/i.test(paid))pays.forEach(x=>{if(used.has(x)||Math.abs(-x.a-t)>.005)return;const g=Math.abs(new Date(x.d)-new Date(d))/864e5;if(g<=days&&g<gap){hit=x;gap=g}});
+    if(hit){used.add(hit);B.matched+=t}else{B.slipOnly+=t;if(!/cash/i.test(paid))B.chk++}
+    let k=String(r[5]||'').trim().toUpperCase();if(!TC_CATS.some(a=>a[0]===k))k='M';
+    const v=!VR||k==='K'?0:tcV(r[8]);if(k==='L'){B.cap+=t-v;B.inL+=v}else{add(k,t-v);B.inp+=v}}));
+  tx.forEach(x=>{const k=cat(x);if(LOAN.includes(k)||!inP(x.d))return;B.anyL=true;
+    if(x.a>0){B.rec+=x.a;if(/\(review\)/.test(k))B.recRev+=x.a;return}
+    if(used.has(x))return;
+    if(/\(review\)|cash|petty|\batm\b/i.test(k)){B.left-=x.a;return}
+    add(TC_MAP[k]||'M',-x.a);B.ledOnly-=x.a});
+  B.exp=Object.values(B.by).reduce((a,v)=>a+v,0);
+  return B}
 function tcCalc(){
-  const VR=(tcli()||cur()).vatReg===true;
-  const F=TCD.f,o={},cat={},has={};let inp=0,inL=0,any=false;
+  const c=cur(),VR=c.vatReg===true,F=TCD.f,o={},B=tcBooks(c,TCD),live=!TCD.blank;
   TCD.sheets.forEach((s,si)=>{let T=0,V=0,h=false;
-    s.rows.forEach((r,i)=>{const c=r[5].trim().toUpperCase(),t=tcV(r[7]),v=!VR||c==='K'?0:tcV(r[8]);
+    s.rows.forEach((r,i)=>{const k=r[5].trim().toUpperCase(),t=tcV(r[7]);
       o['x'+si+'_'+i]=tcM(t-(VR?tcV(r[8]):0),r[7]!=='');
-      if(r[7]===''&&r[8]==='')return;h=any=true;T+=t;V+=VR?tcV(r[8]):0;
-      const k=TC_CATS.some(a=>a[0]===c)?c:'M';cat[k]=(cat[k]||0)+t-v;has[k]=true;
-      if(c==='L')inL+=v;else inp+=v;});
-    o['tT'+si]=tcM(T,h);o['tV'+si]=tcM(V,h);o['tX'+si]=tcM(T-V,h);});
+      const ded=k==='L'?0:t,has7=r[7]!=='';if(!VR){o['d'+si+'_'+i]=tcM(ded,has7);o['x'+si+'_'+i]=tcM(ded*.27,has7)}
+      if(r[7]===''&&(!VR||r[8]===''))return;h=true;T+=t;V+=VR?tcV(r[8]):ded;});
+    o['tT'+si]=tcM(T,h);o['tV'+si]=tcM(V,h);o['tX'+si]=tcM(VR?T-V:V*.27,h);});
   const g=k=>tcV(F[k]),set=k=>(F[k]??'')!=='';
-  let exp=0,hasE=false;TC_CATS.forEach(([k])=>{if(k==='L')return;o['c'+k]=tcM(cat[k]||0,has[k]);
-    if(set('e'+k)){exp+=g('e'+k);hasE=true}else if(has[k]){exp+=cat[k];hasE=true}});
-  const inc=g('sales')+g('oinc'),hasI=set('sales')||set('oinc'),profit=inc-exp,hasP=hasI||hasE;
-  const tax=profit+g('ab1')+g('ab2')+g('ab3')+g('ab4')-g('wt')-g('al'),ct=(tcli()||cur()).sbc===true?sbcTax(Math.max(0,tax)):Math.max(0,tax)*.27;
+  const books=B.anyL||B.anyS,autoSales=VR?B.rec/1.15:B.rec;
+  o.aSales=tcM(autoSales,live&&B.anyL);
+  let exp=0,hasE=false;TC_CATS.forEach(([k])=>{if(k==='L')return;o['c'+k]=tcM(B.by[k]||0,B.has[k]);
+    const v=set('e'+k)?g('e'+k):(B.by[k]||0),h=set('e'+k)||!!B.has[k];o['eff'+k]=tcM(v,h);if(h){exp+=v;hasE=true}});
+  const inc=(set('sales')?g('sales'):autoSales)+g('oinc'),hasI=set('sales')||set('oinc')||(live&&B.anyL),profit=inc-exp,hasP=hasI||hasE;
+  const tax=profit+g('ab1')+g('ab2')+g('ab3')+g('ab4')-g('wt')-g('al'),ct=c.sbc===true?sbcTax(Math.max(0,tax)):Math.max(0,tax)*.27;
   o.inc=tcM(inc,hasI);o.exp=tcM(exp,hasE);o.profit=tcM(profit,hasP);o.taxable=tcM(tax,hasP);o.ct=tcM(ct,hasP);o.bal=tcM(ct-g('p1')-g('p2'),hasP);
-  const LG=tfig(tcli()||cur(),true),sv=set('vsales')?g('vsales'):LG.rec,ov=sv*15/115;
-  o.ledS=tcM(LG.rec,true);o.ledE=tcM(LG.exp,true);o.gap=tcM(LG.exp-(inp+inL),true);
-  o.outv=tcM(ov,true);o.inv=tcM(inp,any);o.inl=tcM(inL,any);o.vat=tcM(ov-inp-inL,true);o.b1=tcM(sv/1.15,true);o.itot=tcM(inp+inL,any);
+  const show=live&&books;
+  o.per=live?B.P.from+' to '+B.P.to:'';
+  o.rM=tcM(B.matched,show);o.rS=tcM(B.slipOnly,show);o.rL=tcM(B.ledOnly,show);o.rK=tcM(B.left,show);o.rR=tcM(B.recRev,show);o.rC=tcM(B.cap,show);
+  o.rX=show?B.outN+' slip(s), '+tcM(B.outAmt,true):'';o.rQ=show?String(B.chk):'';
+  const sv=set('vsales')?g('vsales'):B.rec,ov=sv*15/115;
+  o.ledS=tcM(B.rec,live);o.outv=tcM(ov,true);o.inv=tcM(B.inp,books);o.inl=tcM(B.inL,books);o.vat=tcM(ov-B.inp-B.inL,true);o.b1=tcM(sv/1.15,true);o.itot=tcM(B.inp+B.inL,books);
   if(!VR)['outv','inv','inl','vat','b1','itot'].forEach(k=>o[k]='');
   return o;
 }
@@ -1094,33 +1126,38 @@ const categoryFor=sl=>{const t=((sl.description||'')+' '+(sl.supplier||'')).toLo
 const cellWhat=(v,si,i,edit)=>{if(!edit)return `<td>${e(v||'')}</td>`;
   const list=(!v||TC_WHAT.includes(v))?TC_WHAT:[v,...TC_WHAT];
   return `<td><select data-tr="${si},${i},4" aria-label="What was bought, line ${i+1}"><option value="">Choose…</option>${list.map(x=>op(x,x,v)).join('')}</select></td>`};
-const cellChk=(v,si,i,edit)=>`<td class=tc-chk>${edit?`<input type=checkbox data-tk="${si},${i}" aria-label="Slip filed, line ${i+1}"${v==='✓'?' checked':''}>`:e(v||'')}</td>`;
+const cellChk=(v,si,i,edit)=>`<td class=tc-chk>${edit?`<input type=checkbox data-tk="${si},${i}" aria-label="Slip filed, line ${i+1}"${v==='✓'?' checked':''}><button type=button class=tc-x data-a=tcrowx data-v="${si},${i}" title="Clear this row" aria-label="Clear line ${i+1}">×</button>`:e(v||'')}</td>`;
 function tcSheet(pg,si,edit,o){
+  const VR=cur().vatReg===true;
+  const COLS=VR?TC_COLS:TC_COLS.map((c,j)=>j===7?['Total paid (R)',c[1]]:j===8?['Tax deductible (R)',c[1]]:j===9?['Tax at 27% (R)',c[1]]:c);
   const inp=(attr,val,cls='')=>edit?`<input ${attr} value="${e(val)}"${cls?' inputmode=decimal':''}>`:e(val);
-  const fld=(k,l)=>`<span>${l}: <span class=tc-f>${inp(`data-tf="${k}" aria-label="${l}"`,TCD.f[k]??'')}</span></span>`;
+  const C=cur(),who=TCD.blank?'':' \u00b7 '+e(C.name);
+  const fld=(k,l)=>`<span>${l}: <span class=tc-f>${inp(`data-tf="${k}" aria-label="${l}"`,TCD.f[k]??(k==='ref'&&!TCD.blank?C.tax||'':''))}</span></span>`;
   const out=k=>`<span data-tc="${k}">${o[k]??''}</span>`;
   const total=TCD.sheets.length+1,head=(t,n)=>`<div class=tc-hd><div><div class=tc-n>${CO.n}</div><div>${e(CO.s)}</div></div><div class=tc-rt>Reg no. ${CO.r}<br>${e(CO.a)}<br>Cell: ${CO.c} · Email: ${CO.m}</div></div><div class=tc-t><h2>${t}</h2><span>Page ${n} of ${total}</span></div>`;
   const foot=`<div class=tc-foot><div>${fld('by','Prepared by')} &nbsp; ${fld('bd','Date')}<br><small><em>LucienStark</em> · Digitally signed by LucienStark · Date of print: ${sigT()}</small></div><img alt="Company stamp" src="${STAMP}"></div>`;
   if(pg===1){
     const S1=TCD.sheets[si],codes=TC_CATS.map(([k,v])=>`<b>${k}</b> ${v}`).join(' · ');
-    return `<div class=tcs>${head('Business expense and till slip record',si+1)}<div class=tc-meta><span>Month: <span class=tc-f>${inp(`data-tm="${si}" aria-label="Month"`,S1.month)}</span></span>${fld('ty','Tax year')}${fld('vn','Our VAT no.')}</div>
-<table><colgroup>${TC_COLS.map(c=>`<col style="width:${c[1]}%">`).join('')}</colgroup><thead><tr>${TC_COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S1.rows.map((r,i)=>`<tr class=tc-r>${TC_COLS.map((c,j)=>j===9?`<td class=tc-num>${out('x'+si+'_'+i)}</td>`:j===4?cellWhat(r[4],si,i,edit):j===10?cellChk(r[10],si,i,edit):`<td${j===7||j===8?' class=tc-num':''}>${inp(`data-tr="${si},${i},${j}" aria-label="${c[0]}, line ${i+1}"`,r[j],j===7||j===8?'n':'')}</td>`).join('')}</tr>`).join('')}
+    return `<div class=tcs>${head('Till slip record'+who,si+1)}<div class=tc-meta><span>Month: <span class=tc-f>${inp(`data-tm="${si}" aria-label="Month"`,S1.month)}</span></span>${fld('ty','Tax year')}${VR?fld('vn','Our VAT no.'):fld('ref','Income tax ref. no.')}</div>
+<table><colgroup>${COLS.map(c=>`<col style="width:${c[1]}%">`).join('')}</colgroup><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S1.rows.map((r,i)=>`<tr class=tc-r>${COLS.map((c,j)=>j===8&&!VR?`<td class=tc-num>${out('d'+si+'_'+i)}</td>`:j===9?`<td class=tc-num>${out('x'+si+'_'+i)}</td>`:j===4?cellWhat(r[4],si,i,edit):j===10?cellChk(r[10],si,i,edit):`<td${j===7||j===8?' class=tc-num':''}>${inp(`data-tr="${si},${i},${j}" aria-label="${c[0]}, line ${i+1}"`,r[j],j===7||j===8?'n':'')}</td>`).join('')}</tr>`).join('')}
 <tr class=tc-s><td colspan=7>Page totals</td><td class=tc-num>${out('tT'+si)}</td><td class=tc-num>${out('tV'+si)}</td><td class=tc-num>${out('tX'+si)}</td><td></td></tr></tbody></table>
-<div class=tc-tips><div><b>Codes:</b> ${codes}</div><div><b>Slip check (to claim VAT):</b> says “Tax invoice”, “VAT invoice” or “Invoice” · supplier name, address, VAT no. · number and date · description · VAT amount. Over R5 000: also our name, address, VAT no. and quantity. R50 or less: a till slip showing VAT is enough.</div><div><b>VAT inside a total</b> = total × 15 ÷ 115. Claim only if VAT registered. <b>No VAT claim:</b> petrol and diesel, salaries, interest, entertainment, buying or hiring a motor car, suppliers not VAT registered. Keep slips for 5 years.</div></div>${foot}</div>`;
+<div class=tc-tips><div><b>Codes:</b> ${codes}</div>${VR?`<div><b>Slip check (to claim VAT):</b> says “Tax invoice”, “VAT invoice” or “Invoice” · supplier name, address, VAT no. · number and date · description · VAT amount. Over R5 000: also our name, address, VAT no. and quantity. R50 or less: a till slip showing VAT is enough.</div><div><b>VAT inside a total</b> = total × 15 ÷ 115. Claim only if VAT registered. <b>No VAT claim:</b> petrol and diesel, salaries, interest, entertainment, buying or hiring a motor car, suppliers not VAT registered. Keep slips for 5 years.</div>`:`<div><b>Slip check (income tax):</b> supplier name · date · amount · what was bought. Note the business reason on the slip.</div><div><b>Tax at 27%</b> = tax deductible × 27%, an estimate that applies only if the business has taxable profit. Equipment (code L) shows 0: claim it through wear and tear. Private expenses are not deductible. Keep slips for 5 years.${C.sbc===true?' This client is set as a small business corporation: the Computation page uses its sliding rates, so this 27% column is only a guide.':''}</div>`}</div>${foot}</div>`;
   }
   const tbl=(cls,title,rows)=>`<table class=${cls}><colgroup><col style="width:68%"><col style="width:32%"></colgroup><thead><tr><th>${title}</th><th>Amount (R)</th></tr></thead><tbody>${rows.map(([l,k,t,ph])=>`<tr${t==='s'?' class=tc-s':''}><td>${l}</td><td class=tc-num>${t==='i'?inp(`data-tf="${k}" aria-label="${l}"${ph?` data-ph="${ph}" placeholder="${o[ph]??''}"`:''}`,TCD.f[k]??(''),'n')||(ph?o[ph]??'':''):out(k)}</td></tr>`).join('')}</tbody></table>`;
-  return `<div class=tcs>${head('Tax computation and VAT summary',total)}<div class=tc-meta>${fld('ya','Year of assessment')}${fld('ref','Income tax ref. no.')}${fld('vp','VAT period')}</div><div class=tc-two><div class=tc-col>${tbl('tc-a','Income and expenses',[['Sales / service income (excl. VAT)','sales','i'],['Other income','oinc','i'],['Total income (1)','inc','s'],...TC_CATS.filter(c=>c[0]!=='L').map(([k,v])=>[`Less ${k}: ${v}`,'e'+k,'i','c'+k]),['Total expenses (2)','exp','s'],['Profit before tax (1 − 2)','profit','s']])}</div><div class=tc-col>${tbl('tc-b','Tax computation',[['Add back: fines, penalties and SARS interest','ab1','i'],['Add back: private (non-business) expenses','ab2','i'],['Add back: depreciation in the books','ab3','i'],['Add back: capital items expensed','ab4','i'],['Less: wear and tear allowance (assets, code L)','wt','i'],['Less: assessed loss brought forward (limits apply)','al','i'],['Taxable income','taxable','s'],['Tax (27% company, or small business rates if SBC)','ct','s'],['Less: 1st provisional tax paid','p1','i'],['Less: 2nd provisional tax paid','p2','i'],['Tax still to pay / (refund)','bal','s']])}${tbl('tc-c','VAT201 (only if VAT registered)',[['Sales incl. VAT at 15% (blank = bank receipts from the ledger)','vsales','i','ledS'],['Box 1: Standard-rated supplies excl. VAT (sales ÷ 1.15)','b1',''],['Box 4: Output tax at 15/115 of box 1','outv',''],['Box 13: Total output tax (box 4 only, no other output)','outv',''],['Box 14: Capital goods supplied to you (VAT, code L)','inl',''],['Box 15: Other goods and services supplied to you (VAT)','inv',''],['Box 18: Total input tax (14 + 15)','itot',''],['Box 20: VAT payable / (refundable) = box 13 − box 18','vat','s'],['Reconciliation (not on VAT201): ledger expenses in the period','ledE',''],['Reconciliation (not on VAT201): ledger expenses with no slip','gap','']])}<p class=tc-note>27% is the standard company rate. A qualifying small business corporation uses lower sliding rates. VAT registration is compulsory above R2.3 million taxable sales in 12 months (from 1 April 2026).</p></div></div>${foot}</div>`;
+  return `<div class=tcs>${head((VR?'Tax and VAT computation':'Tax computation')+who,total)}<div class=tc-meta>${fld('ya','Year of assessment')}${fld('ref','Income tax ref. no.')}${VR?fld('vp','VAT period'):''}</div><div class=tc-two><div class=tc-col>${tbl('tc-a','Income and expenses',[['Sales / service income'+(VR?' (excl. VAT)':''),'sales','i','aSales'],['Other income','oinc','i'],['Total income (1)','inc','s'],...TC_CATS.filter(c=>c[0]!=='L').map(([k,v])=>[`Less ${k}: ${v}`,'e'+k,'i','c'+k]),['Total expenses (2)','exp','s'],['Profit before tax (1 − 2)','profit','s']])}</div><div class=tc-col>${tbl('tc-b','Tax computation',[['Add back: fines, penalties and SARS interest','ab1','i'],['Add back: private (non-business) expenses','ab2','i'],['Add back: depreciation in the books','ab3','i'],['Add back: capital items expensed','ab4','i'],['Less: wear and tear allowance (assets, code L)','wt','i'],['Less: assessed loss brought forward (limits apply)','al','i'],['Taxable income','taxable','s'],['Tax (27% company, or small business rates if SBC)','ct','s'],['Less: 1st provisional tax paid','p1','i'],['Less: 2nd provisional tax paid','p2','i'],['Tax still to pay / (refund)','bal','s']])}${VR?`${tbl('tc-c','VAT201 (only if VAT registered)',[['Sales incl. VAT at 15% (blank = bank receipts from the ledger)','vsales','i','ledS'],['Box 1: Standard-rated supplies excl. VAT (sales ÷ 1.15)','b1',''],['Box 4: Output tax at 15/115 of box 1','outv',''],['Box 13: Total output tax (box 4 only, no other output)','outv',''],['Box 14: Capital goods supplied to you (VAT, code L)','inl',''],['Box 15: Other goods and services supplied to you (VAT)','inv',''],['Box 18: Total input tax (14 + 15)','itot',''],['Box 20: VAT payable / (refundable) = box 13 − box 18','vat','s']])}`:''}${tbl('tc-d','Ledger and slips check',[['Tax year used','per',''],['Slips found on the bank statement','rM',''],['Slips not on the bank statement (added)','rS',''],['Card / EFT slips to check on the statement (number)','rQ',''],['Bank payments with no slip (deducted)','rL',''],['Not deducted: review, cash and petty cash','rK',''],['Income still marked review (included)','rR',''],['Equipment, code L (claim as wear and tear)','rC',''],['Left out: no date or outside tax year','rX','']])}<p class=tc-note>Figures are filled from the ledger and slips; type over one to change it. 27% is the standard company rate; a qualifying small business corporation uses lower sliding rates.</p></div></div>${foot}</div>`;
 }
 function tcv(){
   const b=(a,t,v='')=>`<button class=pb data-a=${a} data-v="${v}">${t}</button>`,n=TCD.sheets.length;
-  return `<div class=tc-nav>${b('tcpg',tcPg===1?'● Till slips':'Till slips',1)}${b('tcpg',tcPg===2?'● Computation':'Computation',2)}${tcPg===1?`${n>1?b('tcsh','‹',-1):''}<span style="align-self:center">Slip sheet ${tcSh+1} of ${n}</span>${n>1?b('tcsh','›',1):''}${b('tcadd','+ New sheet')}`:''}${b('itr14','ITR14 working paper')}${b('tcpr','Print all')}${b('tcblank','Print blank')}</div>${tcSheet(tcPg,tcSh,true,tcCalc())}`;
+  let orphan=0;try{const u=JSON.parse(localStorage.getItem(tcKeyFor('unlinked')));orphan=u.sheets.reduce((t,s)=>t+s.rows.filter(r=>r.some(x=>x!=='')).length,0)}catch(_){}
+  const pick=`<label style="display:block;margin:0 0 8px;text-align:center">Client <select id=tcsel style="width:auto;max-width:100%">${S.clients.map(c=>`<option value="${e(c.id)}"${c.id===cur().id?' selected':''}>${e(c.name)}</option>`).join('')}</select></label>`;
+  return pick+`<div class=tc-nav>${orphan?b('tcmove','Move '+orphan+' unfiled slips to this client'):''}${b('tcauto','Use automatic figures')}${b('tcpg',tcPg===1?'● Till slips':'Till slips',1)}${b('tcpg',tcPg===2?'● Computation':'Computation',2)}${tcPg===1?`${n>1?b('tcsh','‹',-1):''}<span style="align-self:center">Slip sheet ${tcSh+1} of ${n}</span>${n>1?b('tcsh','›',1):''}${b('tcadd','+ New sheet')}${b('tcwipe','Clear all slips')}`:''}${b('itr14','ITR14 working paper')}${b('tcpr','Print all')}${b('tcblank','Print blank')}</div>${tcSheet(tcPg,tcSh,true,tcCalc())}`;
 }
 let tcBlank=false;
 function tcBuild(){
   let box=document.getElementById('tcp');if(!box){box=document.createElement('div');box.id='tcp';document.body.appendChild(box)}
   let css=document.getElementById('tcpcss');if(!css){css=document.createElement('style');css.id='tcpcss';document.head.appendChild(css)}
   css.textContent='@media print{html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;background:#fff!important}body>*:not(#tcp){display:none!important}#tcp{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#tcp .tcs{height:196mm;break-after:page}#tcp .tcs:last-child{break-after:auto}@page{size:297mm 210mm;margin:6mm;@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}}';
-  const keep=TCD;if(tcBlank)TCD={sheets:[tcNew()],f:{}};
+  const keep=TCD;if(tcBlank)TCD={sheets:[tcNew()],f:{},blank:true};
   const o=tcCalc();box.innerHTML=TCD.sheets.map((s,i)=>tcSheet(1,i,false,o)).join('')+tcSheet(2,0,false,o);TCD=keep;
 }
 window.addEventListener('beforeprint',()=>{if(view==='tcomp')tcBuild();else['tcp','tcpcss'].forEach(id=>document.getElementById(id)?.remove())});
@@ -1130,9 +1167,17 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   else if(a==='tcomp'){view='tcomp';tcPg=1;render()}
   else if(a==='tcpg'){tcPg=v;render()}
   else if(a==='tcsh'){tcSh=(tcSh+v+TCD.sheets.length)%TCD.sheets.length;render()}
+  else if(a==='tcrowx'){const[s,i]=b.dataset.v.split(',').map(Number),row=TCD.sheets[s].rows[i];
+    if(row.some(x=>x!=='')&&confirm('Clear line '+(i+1)+'?')){TCD.sheets[s].rows[i]=Array(11).fill('');tcSave();render()}}
+  else if(a==='tcwipe'){const n=TCD.sheets.reduce((t,s)=>t+s.rows.filter(r=>r.some(x=>x!=='')).length,0);
+    if(confirm('Clear all '+n+' captured slip rows on every slip sheet for this client? This cannot be undone.')){TCD.sheets=[tcNew()];tcSh=0;tcSave();render()}}
+  else if(a==='tcmove'){try{const u=JSON.parse(localStorage.getItem(tcKeyFor('unlinked'))),has=s=>s.rows.some(r=>r.some(x=>x!=='')),m=u.sheets.filter(has);
+      if(m.length&&confirm('Move these slips to '+cur().name+'?')){TCD.sheets=TCD.sheets.filter(has).concat(m);tcSh=0;tcSave();localStorage.removeItem(tcKeyFor('unlinked'));render()}}catch(_){}}
+  else if(a==='tcauto'){if(confirm('Replace the income and expense figures you typed with the automatic ones?')){Object.keys(TCD.f).forEach(k=>{if(k==='sales'||/^e[A-M]$/.test(k))delete TCD.f[k]});tcSave();render()}}
   else if(a==='tcadd'){TCD.sheets.push(tcNew());tcSh=TCD.sheets.length-1;tcSave();render()}
   else if(a==='tcpr'||a==='tcblank'){tcBlank=a==='tcblank';tcBuild();window.print()}
 });
+document.addEventListener('change',ev=>{if(ev.target.id!=='tcsel')return;S.cur=ev.target.value;tcSh=0;save();render()});
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset||{};
   if(d.tr){const[s,i,j]=d.tr.split(',').map(Number);TCD.sheets[s].rows[i][j]=t.value}
   else if(d.tk){const[s,i]=d.tk.split(',').map(Number);TCD.sheets[s].rows[i][10]=t.checked?'✓':''}
@@ -1204,7 +1249,7 @@ function drawPage(c,mode,pg,pages,chunk,all,info,stamp){
   if(mode==='blank'){c.font='400 31px '+SANS;let x=M;
     for(const[lab,w]of[['Vehicle reg:',560],['Driver:',700],['Date:',420]]){c.fillText(lab,x,my);const lx=x+c.measureText(lab).width+14;line(c,lx,my+4,lx+w,my+4,2.4,'#000');x=lx+w+60}}
   else{const per=(info.from||info.to)?(info.from||'first trip')+' to '+(info.to||'latest trip'):'All trips';
-    runs(c,[['Vehicle reg: ',0],[VL.reg||'\u2013',1],['     Default driver: ',0],[VL.drv||'\u2013',1],['     Period: ',0],[per,1],['     Trips: ',0],[String(all.length),1]],M,my)}
+    runs(c,[['Vehicle reg: ',0],[VL.reg||'\u2013',1],['     Default driver: ',0],[VL.drv||'\u2013',1],['     Period: ',0],[per,1],['     Trips: ',0],[String(all.length),1],['     Tax deductible (fuel): ',0],['R '+vlF(all.reduce((t,r)=>t+(r.c||0),0),2),1],['     Tax at 27%: ',0],['R '+vlF(all.reduce((t,r)=>t+(r.c||0),0)*.27,2),1]],M,my)}
   let x=M;const xs=COLS.map(([,w])=>{const a=x;x+=CW*w/100;return a}),ws=COLS.map(([,w])=>CW*w/100);xs.push(M+CW);
   c.fillStyle=TINT;c.fillRect(M,L.ty,CW,L.hh);
   c.fillStyle='#000';c.font='700 27px '+SANS;
@@ -1607,7 +1652,7 @@ function drawSheet(c,el,stamp){
 async function buildPdf(blank){
   let stamp=null;try{const im=new Image();im.src=STAMP;await im.decode();stamp=im}catch(_){}
   const keep=TCD,box=document.createElement('div');
-  try{if(blank)TCD={sheets:[tcNew()],f:{}};const o=tcCalc();box.innerHTML=TCD.sheets.map((s,i)=>tcSheet(1,i,false,o)).join('')+tcSheet(2,0,false,o)}finally{TCD=keep}
+  try{if(blank)TCD={sheets:[tcNew()],f:{},blank:true};const o=tcCalc();box.innerHTML=TCD.sheets.map((s,i)=>tcSheet(1,i,false,o)).join('')+tcSheet(2,0,false,o)}finally{TCD=keep}
   const sheets=[...box.querySelectorAll('.tcs')],cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const c=cv.getContext('2d'),jp=[];
   for(const el of sheets){drawSheet(c,el,stamp);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));jp.push(new Uint8Array(await b.arrayBuffer()))}
   const pages=jp.length,enc=new TextEncoder(),parts=[],offs=[];let len=0;
@@ -2017,7 +2062,7 @@ function addRows(list){
     const code=String(sl.code||'').trim().toUpperCase().slice(0,1),total=num(sl.total),vno=String(sl.supplier_vat_no||'').replace(/\D/g,''),what=categoryFor(sl);
     let vat=num(sl.vat);if(!(vat>0)&&total>0)vat=Math.round(total*15/115*100)/100;
     let claim=vat,why='';
-    const VR=(tcli()||cur()).vatReg===true;
+    const VR=cur().vatReg===true;
     if(!VR){claim=0}
     else if(!vno){why='no supplier VAT number'}
     else if(code==='K'){claim=0;why='entertainment and meals'}
@@ -2071,6 +2116,72 @@ async function readFiles(files){
 const mk=(acc,cam)=>{const i=document.createElement('input');i.type='file';i.accept=acc;if(cam){i.setAttribute('capture','environment');i.setAttribute('accept','image/*;capture=camera')}else i.multiple=true;i.style.display='none';
   i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)readFiles(fs)};document.body.appendChild(i);return i};
 const cam=mk('image/*',true),up=mk('image/*,application/pdf,.pdf',false);
+/* ===== Documents screen: same Puter + Groq readers as FRIDAY; fills the form, nothing is saved until Save document ===== */
+const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timed out')),ms))]);
+async function groqFromText(text){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+  try{return parse(await window.frStream('groq',[{role:'user',content:'This is the text read from ONE document by OCR. Read it and return the JSON.\n\n'+text.slice(0,6000)}],SYS(),()=>{},ctl.signal))[0]}finally{clearTimeout(t)}}
+async function readDoc(f){
+  if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
+  let text='',imgs=null;
+  if(isPdf(f)){try{text=(await pdfPages(f))[0]||''}catch(_){}
+    if(!text.trim()){imgs=(await pdfToImages(f)).slice(0,1).map(p=>p.img)}}
+  else imgs=await photoVariants(f);
+  if(!text.trim())try{text=await within(puterOCR(imgs),45000)}catch(_){}
+  if(text.trim()&&GROQ_OK())try{const sl=await groqFromText(text);if(sl&&(sl.total||sl.supplier))return {sl,text}}catch(_){}
+  if(imgs&&GROQ_OK())try{const sl=(await run('groqv',[{img:imgs[0]}]))[0];if(sl&&(sl.total||sl.supplier))return {sl,text}}catch(_){}
+  if(text.trim()){const sl=parseSlip(text);if(sl.total||sl.supplier)return {sl,text,basic:true}}
+  throw new Error('nothing readable')}
+let docRun=0;
+async function fillDoc(f){
+  const my=++docRun,cid=cur().id,el=id=>document.getElementById(id),input=el('dfile');
+  const say2=t=>{const o=el('dread');if(o)o.textContent=t},stale=()=>my!==docRun||!input.isConnected||cur().id!==cid;
+  const btn=()=>document.querySelector('#app [data-a=dsave]');
+  ['dsp','dref','dam','dvat','dnt'].forEach(id=>el(id).value='');el('dvc').checked=true;
+  if(btn())btn().disabled=true;say2('Reading the document\u2026 please wait.');
+  try{
+    const {sl,text,basic}=await readDoc(f);if(stale())return;
+    const total=num(sl.total),what=categoryFor(sl),fuel=what==='Fuel';
+    const okDate=/^\d{4}-\d{2}-\d{2}$/.test(sl.date||'');
+    if(okDate)el('dd0').value=sl.date;
+    el('dsp').value=sl.supplier||'';el('dref').value=sl.ref||sl.slip_no||'';
+    if(total>0)el('dam').value=total.toFixed(2);
+    el('dnt').value=sl.description||'';
+    const low=(text||'').toLowerCase();
+    el('dty').value=/card|approved|terminal|\btill\b|\bslip\b|change due|cashier/.test(low)?'slp':/invoice/.test(low)?'inv':/receipt/.test(low)?'rcp':'slp';
+    const sel=el('dcat'),opt=[...sel.options].find(o=>o.value.toLowerCase()===what.toLowerCase());
+    if(opt)sel.value=opt.value;else sel.selectedIndex=-1;
+    if(fuel){el('dvat').value='0';el('dvc').checked=false}
+    else{const printed=/\bvat\b/i.test(text||'')||!text,v=num(sl.vat);if(printed&&v>0&&v<total)el('dvat').value=v.toFixed(2)}
+    const miss=[!okDate&&'date',!sl.supplier&&'supplier',!(total>0)&&'total',!opt&&'category'].filter(Boolean);
+    say2((basic?'Filled with the basic reader. ':'Filled in. ')+(miss.length?'Please enter the '+miss.join(', ')+'. ':'')+'Check every figure, then Save document.');
+  }catch(_){if(!stale())say2('Could not read this one. Type the details in, or take a clearer photo.')}
+  finally{if(my===docRun&&btn())btn().disabled=false}}
+document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#dcambtn'))document.getElementById('dcam').click()});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.id!=='dfile'&&t.id!=='dcam')return;const f=t.files&&t.files[0];if(!f)return;
+  if(t.id==='dcam'){const dt=new DataTransfer();dt.items.add(f);document.getElementById('dfile').files=dt.files;t.value=''}
+  if(authed())fillDoc(f)});
+/* Vehicle log reader: Puter reads the picture, Groq sorts the figures into trips */
+const VSYS=()=>`You read South African fuel slips and vehicle trip log sheets for a company vehicle log. Today is ${new Date().toDateString()}.
+Return ONLY JSON in exactly this shape: {"trips":[{"date":"YYYY-MM-DD","driver":"","vehicle_reg":"","purpose":"","start_km":0,"end_km":0,"odometer_km":0,"litres":0,"total":0,"station":"","ref":""}]}
+A fuel slip is one trip: purpose = Fuel purchase, total = rand amount paid, litres = litres bought (not the price per litre), station = service station name, ref = slip, receipt or UTI number, odometer_km = a single odometer reading if printed. A trip log sheet has one object per filled line. Never guess: use an empty string or 0 for anything you cannot read.`;
+async function readTrips(f){
+  if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
+  let text='',imgs=null;
+  if(isPdf(f)){try{text=(await pdfPages(f)).join('\n')}catch(_){}
+    if(!text.trim())imgs=(await pdfToImages(f)).map(p=>p.img)}
+  else imgs=await photoVariants(f);
+  if(!text.trim())try{text=await within(puterOCR(imgs),45000)}catch(_){}
+  const ask=async(kind,content)=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+    try{const o=await window.frStream(kind,[{role:'user',content}],VSYS(),()=>{},ctl.signal),j=JSON.parse(String(o).match(/\{[\s\S]*\}/)[0]);
+      return (j.trips||[]).filter(x=>num(x.total)||num(x.litres)||num(x.start_km)||num(x.end_km)||num(x.odometer_km))}finally{clearTimeout(t)}};
+  let trips=[];
+  if(text.trim()&&GROQ_OK())try{trips=await ask('groq','Text read from the document by OCR:\n\n'+text.slice(0,8000))}catch(_){}
+  if(!trips.length&&imgs&&GROQ_OK())try{const pics=isPdf(f)?imgs.slice(0,3):imgs.slice(0,1);
+    trips=await ask('groqv',pics.map(b=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+b}})).concat([{type:'text',text:'Read this and return the JSON.'}]))}catch(_){}
+  return {trips,text}}
+window.readTrips=readTrips;
 window.tcReadSlips=readFiles;
 window.pasteSlip=pasteSlip;window.manualSlip=manualSlip;
 window.__till={readFiles,openScanner,up,cam,parseSlip,pdfPages,isPdf,loader,getRun:()=>runId,nextRun:()=>++runId};
@@ -2120,12 +2231,30 @@ function vlAddTrips(list){
   const today=new Date().toISOString().slice(0,10),dups=[];let added=0;
   list.forEach(t=>{
     if(isVlDup(t)){dups.push((t.st||'Trip')+(t.c!=null?' R'+t.c.toFixed(2):'')+(t.ref?' ref '+t.ref:''));return}
-    VL.rows.push({id:'v'+Date.now()+Math.random().toString(36).slice(2,6),d:t.d||today,dr:VL.drv||'',reg:VL.reg||'',p:t.p||'',s:t.s,e:t.e,l:t.l,c:t.c,st:t.st||'',n:t.n||'',ref:t.ref||''});
+    VL.rows.push({id:'v'+Date.now()+Math.random().toString(36).slice(2,6),d:t.d||today,dr:t.dr||VL.drv||'',reg:t.reg||VL.reg||'',p:t.p||'',s:t.s,e:t.e,l:t.l,c:t.c,st:t.st||'',n:t.n||'',ref:t.ref||''});
     added++});
   vlSave();
   vlMsg=(added?'Added '+added+' trip'+(added>1?'s':''):'No new trips added')+(dups.length?'. Skipped '+dups.length+' duplicate'+(dups.length>1?'s':'')+': '+dups.join('; '):'')+'. Please check the figures.';
   view='vlog';render();vlToast(vlMsg);
 }
+const vlPos=x=>{const n=parseFloat(String(x??'').replace(/[R\s]/gi,'').replace(',','.'));return n>0?n:null};
+function vlFromAI(x){
+  let st=vlPos(x.start_km),en=vlPos(x.end_km);const odo=vlPos(x.odometer_km),reg=String(x.vehicle_reg||'').trim(),notes=[];
+  if(st==null&&en==null&&odo!=null){
+    const prev=VL.rows.filter(r=>r.e!=null&&r.e<odo&&(!reg||!r.reg||r.reg===reg)).map(r=>r.e);
+    if(prev.length){st=Math.max(...prev);en=odo;notes.push('Start km taken from previous trip')}else st=odo}
+  if(st!=null&&en!=null&&en<st){en=null;notes.push('Check odometer')}
+  const d=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'';
+  if(x.ref)notes.push('Ref '+x.ref);
+  return {d,dr:String(x.driver||'').trim(),reg,p:String(x.purpose||'').trim(),s:st,e:en,l:vlPos(x.litres),c:vlPos(x.total),st:String(x.station||'').trim(),n:notes.join('; '),ref:String(x.ref||'').trim()}}
+/* one trip with no distance yet: put it in the Add trip form so the km can be typed in */
+function vlFill(t){
+  vlMsg=(isVlDup(t)?'This looks like a trip already in the log. ':'')+'Read the document. Enter the start and end km'+(t.d?'':', check the date')+', then tap Add trip.';
+  view='vlog';render();
+  const set=(id,v)=>{const o=document.getElementById(id);if(o&&v!=null&&v!=='')o.value=v};
+  [['vl_d',t.d],['vl_dr',t.dr],['vl_reg',t.reg],['vl_p',t.p],['vl_s',t.s],['vl_e',t.e],['vl_l',t.l],['vl_c',t.c],['vl_st',t.st],['vl_n',t.n]].forEach(x=>set(...x));
+  const o=document.getElementById(t.s==null?'vl_s':'vl_e');if(o){o.scrollIntoView({block:'center'});o.focus()}
+  vlToast(vlMsg)}
 window.vlReadFiles=async function(files){
   if(window.__vlBusy){vlToast('Still reading the last document. Please wait.');return}
   window.__vlBusy=true;const T=window.__till,my=T.nextRun();let found=[],raw='';
@@ -2133,18 +2262,25 @@ window.vlReadFiles=async function(files){
     for(const f of files){
       if(T.getRun()!==my)return;
       T.loader('Reading '+(f.name||'the photo')+'…');
-      if(T.isPdf(f)){const pages=await T.pdfPages(f);pages.filter(x=>x.trim()).forEach(t=>{raw+=t+'\n';const tr=vlTrip(t);if(tr)found.push(tr)})}
-      else{const txt=await vlOcr(f);raw+=txt+'\n';const tr=vlTrip(txt);if(tr)found.push(tr)}
+      let got={trips:[],text:''};try{got=await window.readTrips(f)}catch(_){}
+      raw+=got.text+'\n';
+      let list=got.trips.map(vlFromAI);
+      if(!list.length){let txt=got.text;if(!txt.trim()&&!T.isPdf(f))txt=await vlOcr(f);const tr=txt.trim()&&vlTrip(txt);if(tr)list=[tr]}
+      found.push(...list)
     }
     if(T.getRun()!==my)return;
     T.loader(null);
-    if(found.length)vlAddTrips(found);
+    if(found.length===1&&(found[0].s==null||found[0].e==null))vlFill(found[0]);
+    else if(found.length)vlAddTrips(found);
     else{vlToast('No trip details found. Paste the text or type the trip in.');vlPasteDialog(raw)}
   }catch(e){
     if(T.getRun()!==my)return;
-    T.loader(null);vlToast('Could not read that document. Paste the text or type the trip in.');vlPasteDialog(raw)}
+    T.loader(null);vlToast('Could not read that document. Type the trip in, or take a clearer photo.')}
   finally{window.__vlBusy=false;if(T.getRun()===my)T.loader(null)}
 };
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#vl_cambtn,#vl_filebtn');if(b)document.getElementById(b.id==='vl_cambtn'?'vl_cam':'vl_file').click()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id!=='vl_cam'&&t.id!=='vl_file')return;const fs=[...t.files];t.value='';
+  if(fs.length&&typeof bcsAuthed==='function'&&bcsAuthed())window.vlReadFiles(fs)});
 function vlDialog(title,html,onOk){
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
   const box=document.createElement('div');box.style.cssText='background:#fff;color:#111;width:min(520px,100vw);max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px;font:14px system-ui,sans-serif;box-sizing:border-box';
@@ -2178,7 +2314,7 @@ document.addEventListener('click',ev=>{
 <script>
 /* ITR14 working paper for the selected company, laid out in the order of the SARS ITR14 form. Figures come from the computation and ledger. */
 window.itr14Print=function(){
-  let o;try{o=tcCalc()}catch(_){return}
+  let o;try{tcSync();o=tcCalc()}catch(_){return}
   const C=(typeof tcli==='function'&&tcli())||cur(),F=(typeof TCD!=='undefined'&&TCD.f)||{};
   const fx=v=>Number(v||0).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
   const fv=k=>(F[k]!=null&&F[k]!=='')?fx(F[k]):'';
@@ -2187,14 +2323,14 @@ window.itr14Print=function(){
   const tb=rows=>'<table><tbody>'+rows.join('')+'</tbody></table>';
   const q=t=>'<tr><td>'+t+'</td><td class=r>Y&nbsp;&nbsp;N&nbsp;&nbsp;(to confirm)</td></tr>';
   const sbc=C.sbc===true;
-  const cats=TC_CATS.filter(x=>x[0]!=='L').map(x=>r(x[0]+' '+x[1],o['c'+x[0]]||''));
+  const cats=TC_CATS.filter(x=>x[0]!=='L').map(x=>r(x[0]+' '+x[1],o['eff'+x[0]]||''));
   const html=
     sec('1. Company particulars')+tb([
       r('Registered name',e(C.name)),
       r('Trading name','(not captured)'),
       r('Company registration no.',e(C.reg)||'(not captured)'),
-      r('Income tax reference no.',e(C.tax)||'(not captured)'),
-      r('Financial year end','1 March 2026 to 28 February 2027, per ledger (confirm)'),
+      r('Income tax reference no.',e(F.ref||C.tax)||'(not captured)'),
+      r('Financial year end',o.per+' (confirm)'),
       r('VAT registration no.',e(C.vat)||'(not captured)'),
       r('Standard Industry Code and profit code','(not captured)')])+
     sec('2. Small business corporation (s12E) declarations')+tb([
