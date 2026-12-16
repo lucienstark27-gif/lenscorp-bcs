@@ -359,6 +359,8 @@ if(!S||!Array.isArray(S.clients)||!S.clients.length)S=JSON.parse($('#seed').text
 let SAVED=0,SAVE_ERR=0,rp=null,N=0,cq='',view='home',tab='overview',mo='',cf='',q='',lim=250,delC=0,msg='';
 /* 9177666287 is the income tax ref, not a VAT number: move it if an earlier version filed it under VAT */
 S.clients.forEach(c=>{if(/^BCS Projects/i.test(c.name)&&String(c.vat||'').trim()==='9177666287')c.vat='';if(/^BCS Projects/i.test(c.name)&&!c.tax)c.tax='9177666287'});
+/* Lenscorp clients are not VAT registered: set once, so the client's VAT setting can still be changed later */
+S.clients.forEach(c=>{if(/lens\s*corp/i.test(c.name)&&!c.lcNoVat){c.vatReg=false;c.lcNoVat=true}});
 S.clients.forEach(c=>{if(/^BCS Projects/i.test(c.name)&&c.sbc===undefined){c.sbc=true;c.vatBasis=c.vatBasis||'payments'}});
 const init=()=>S.clients.forEach(c=>c.tx.forEach(x=>{x.i=++N}));init();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));SAVED=Date.now();SAVE_ERR=0}catch(_){SAVE_ERR=1;msg='Browser storage is full or blocked, so changes are not being kept. Download a backup now.'}},
@@ -1089,7 +1091,7 @@ function tcBooks(c,data){
   B.exp=Object.values(B.by).reduce((a,v)=>a+v,0);
   return B}
 function tcCalc(){
-  const c=cur(),VR=c.vatReg===true,F=TCD.f,o={},B=tcBooks(c,TCD),live=!TCD.blank;
+  const c=cur(),VR=tcVR(),F=TCD.f,o={},B=tcBooks(c,TCD),live=!TCD.blank;
   TCD.sheets.forEach((s,si)=>{let T=0,V=0,h=false;
     s.rows.forEach((r,i)=>{const k=r[5].trim().toUpperCase(),t=tcV(r[7]);
       o['x'+si+'_'+i]=tcM(t-(VR?tcV(r[8]):0),r[7]!=='');
@@ -1128,7 +1130,7 @@ const cellWhat=(v,si,i,edit)=>{if(!edit)return `<td>${e(v||'')}</td>`;
   return `<td><select data-tr="${si},${i},4" aria-label="What was bought, line ${i+1}"><option value="">Choose…</option>${list.map(x=>op(x,x,v)).join('')}</select></td>`};
 const cellChk=(v,si,i,edit)=>`<td class=tc-chk>${edit?`<input type=checkbox data-tk="${si},${i}" aria-label="Slip filed, line ${i+1}"${v==='✓'?' checked':''}><button type=button class=tc-x data-a=tcrowx data-v="${si},${i}" title="Clear this row" aria-label="Clear line ${i+1}">×</button>`:e(v||'')}</td>`;
 function tcSheet(pg,si,edit,o){
-  const VR=cur().vatReg===true;
+  const VR=tcVR();
   const COLS=VR?TC_COLS:TC_COLS.map((c,j)=>j===7?['Total paid (R)',c[1]]:j===8?['Tax deductible (R)',c[1]]:j===9?['Tax at 27% (R)',c[1]]:c);
   const inp=(attr,val,cls='')=>edit?`<input ${attr} value="${e(val)}"${cls?' inputmode=decimal':''}>`:e(val);
   const C=cur(),who=TCD.blank?'':' \u00b7 '+e(C.name);
@@ -1150,9 +1152,11 @@ function tcv(){
   const b=(a,t,v='')=>`<button class=pb data-a=${a} data-v="${v}">${t}</button>`,n=TCD.sheets.length;
   let orphan=0;try{const u=JSON.parse(localStorage.getItem(tcKeyFor('unlinked')));orphan=u.sheets.reduce((t,s)=>t+s.rows.filter(r=>r.some(x=>x!=='')).length,0)}catch(_){}
   const pick=`<label style="display:block;margin:0 0 8px;text-align:center">Client <select id=tcsel style="width:auto;max-width:100%">${S.clients.map(c=>`<option value="${e(c.id)}"${c.id===cur().id?' selected':''}>${e(c.name)}</option>`).join('')}</select></label>`;
-  return pick+`<div class=tc-nav>${orphan?b('tcmove','Move '+orphan+' unfiled slips to this client'):''}${b('tcauto','Use automatic figures')}${b('tcpg',tcPg===1?'● Till slips':'Till slips',1)}${b('tcpg',tcPg===2?'● Computation':'Computation',2)}${tcPg===1?`${n>1?b('tcsh','‹',-1):''}<span style="align-self:center">Slip sheet ${tcSh+1} of ${n}</span>${n>1?b('tcsh','›',1):''}${b('tcadd','+ New sheet')}${b('tcwipe','Clear all slips')}`:''}${b('itr14','ITR14 working paper')}${b('tcpr','Print all')}${b('tcblank','Print blank')}</div>${tcSheet(tcPg,tcSh,true,tcCalc())}`;
+  return pick+`<div class=tc-nav>${orphan?b('tcmove','Move '+orphan+' unfiled slips to this client'):''}${b('tcauto','Use automatic figures')}${b('tcpg',tcPg===1?'● Till slips':'Till slips',1)}${b('tcpg',tcPg===2?'● Computation':'Computation',2)}${tcPg===1?`${n>1?b('tcsh','‹',-1):''}<span style="align-self:center">Slip sheet ${tcSh+1} of ${n}</span>${n>1?b('tcsh','›',1):''}${b('tcadd','+ New sheet')}${b('tcwipe','Clear all slips')}`:''}${b('tcmode',tcVR()?'Switch to income tax view':'Switch to VAT view')}${b('itr14','ITR14 working paper')}${b('tcpr','Print all')}${b('tcblank','Print blank')}</div>${tcSheet(tcPg,tcSh,true,tcCalc())}`;
 }
 let tcBlank=false;
+/* VAT view or income-tax view: the button on the computation sets TCD.mode; no choice yet = follow the client's VAT registration */
+function tcVR(){return TCD&&TCD.mode?TCD.mode==='vat':cur().vatReg===true}
 function tcBuild(){
   let box=document.getElementById('tcp');if(!box){box=document.createElement('div');box.id='tcp';document.body.appendChild(box)}
   let css=document.getElementById('tcpcss');if(!css){css=document.createElement('style');css.id='tcpcss';document.head.appendChild(css)}
@@ -1173,6 +1177,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
     if(confirm('Clear all '+n+' captured slip rows on every slip sheet for this client? This cannot be undone.')){TCD.sheets=[tcNew()];tcSh=0;tcSave();render()}}
   else if(a==='tcmove'){try{const u=JSON.parse(localStorage.getItem(tcKeyFor('unlinked'))),has=s=>s.rows.some(r=>r.some(x=>x!=='')),m=u.sheets.filter(has);
       if(m.length&&confirm('Move these slips to '+cur().name+'?')){TCD.sheets=TCD.sheets.filter(has).concat(m);tcSh=0;tcSave();localStorage.removeItem(tcKeyFor('unlinked'));render()}}catch(_){}}
+  else if(a==='tcmode'){TCD.mode=tcVR()?'tax':'vat';tcSave();render()}
   else if(a==='tcauto'){if(confirm('Replace the income and expense figures you typed with the automatic ones?')){Object.keys(TCD.f).forEach(k=>{if(k==='sales'||/^e[A-M]$/.test(k))delete TCD.f[k]});tcSave();render()}}
   else if(a==='tcadd'){TCD.sheets.push(tcNew());tcSh=TCD.sheets.length-1;tcSave();render()}
   else if(a==='tcpr'||a==='tcblank'){tcBlank=a==='tcblank';tcBuild();window.print()}
