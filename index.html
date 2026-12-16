@@ -1623,9 +1623,9 @@ async function pdfToImages(f){
     await pg.render({canvasContext:c,viewport:v}).promise;out.push({img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
   return out}
 const SYS=()=>{const codes=TC_CATS.map(([k,v])=>k+' = '+v).join('; ');
-  return 'You read South African till slips, receipts and supplier invoices for a bookkeeping app. Today is '+new Date().toDateString()+'.\nReturn ONLY JSON, no other words, in exactly this shape: {"slips":[{"date":"YYYY-MM-DD","supplier":"","supplier_vat_no":"","slip_no":"","description":"","code":"","paid_by":"","total":0,"vat":0}]}\n'+
-  'One object per separate slip or invoice in the picture or document. supplier = the shop or company name. supplier_vat_no = the supplier\u2019s VAT number, digits only, empty if none is printed. slip_no = the slip, invoice or ticket number. description = what was bought in at most six words. code = the best letter for this expense: '+codes+'. paid_by = Cash, Card or EFT if shown, else empty. total = the total paid including VAT, as a number. vat = the VAT amount printed on the slip; if only a total and a VAT rate are shown, work out total x 15 / 115 to two decimals; 0 if the slip has no VAT. date = the date on the slip; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.'};
-const parse=out=>{const m=String(out).match(/\{[\s\S]*\}/);if(!m)throw new Error('FRIDAY could not read that slip.');const j=JSON.parse(m[0]);if(!j||!Array.isArray(j.slips)||!j.slips.length)throw new Error('I could not find a slip in that picture.');return j.slips};
+  return 'You read South African till slips, receipts and supplier invoices for a bookkeeping app. Today is '+new Date().toDateString()+'.\nReturn ONLY JSON, no other words, in exactly this shape: {"slips":[{"date":"YYYY-MM-DD","supplier":"","supplier_vat_no":"","slip_no":"","serial":"","uti":"","description":"","code":"","paid_by":"","total":0,"vat":0}]}\n'+
+  'One object per separate slip or invoice in the picture or document. supplier = the shop or company name. supplier_vat_no = the supplier\u2019s VAT number, digits only, empty if none is printed. slip_no = the slip, invoice or ticket number. serial = the S/N printed on the slip, empty if none. uti = the UTI printed on the slip, copied exactly, empty if none. description = what was bought in at most six words. code = the best letter for this expense: '+codes+'. paid_by = Cash, Card or EFT if shown, else empty. total = the total paid including VAT, as a number. vat = the VAT amount printed on the slip; if only a total and a VAT rate are shown, work out total x 15 / 115 to two decimals; 0 if the slip has no VAT. date = the date on the slip; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.'};
+const parse=out=>{const m=String(out).match(/\{[\s\S]*\}/);if(!m)throw new Error('FRIDAY could not read that slip.');const j=JSON.parse(m[0]);if(!j||!Array.isArray(j.slips)||!j.slips.length)throw new Error('I could not find a slip in that picture.');return j.slips.map(x=>{const serial=String(x.serial||'').trim(),uti=String(x.uti||'').trim(),rf=String(x.slip_no||'').trim();return Object.assign({},x,{serial,uti,ref:[serial?'S/N '+serial:'',rf?'Ref '+rf:'',uti?'UTI '+uti:''].filter(Boolean).join(' / ')})})};
 async function run(kind,parts){
   const txt='Read this and return the JSON.';
   const content=kind==='claude'
@@ -1634,14 +1634,19 @@ async function run(kind,parts){
   const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},kind==='groqv'?30000:70000);
   try{return parse(await window.frStream(kind,[{role:'user',content}],SYS(),()=>{},ctl?ctl.signal:undefined))}finally{clearTimeout(t)}}
 async function photoVariants(f){
-  const base=await imgB64(f,4096);
-  const bmp=await createImageBitmap(f).catch(()=>createImageBitmap(f));
-  const w=bmp.width,h=bmp.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;
-  const c=cv.getContext('2d',{willReadFrequently:true});c.fillStyle='#fff';c.fillRect(0,0,w,h);
-  c.filter='grayscale(1) contrast(1.7) brightness(1.1)';c.drawImage(bmp,0,0);c.filter='none';
-  const enh=cv.toDataURL('image/jpeg',.9).split(',')[1];
-  if(bmp.close)bmp.close();cv.width=cv.height=0;
-  return [base,enh]}
+  let base=null;
+  for(const max of [1600,1024]){try{base=await imgB64(f,max);if(base)break}catch(_){}}
+  if(!base)throw new Error('This picture could not be prepared. Try a smaller picture or a JPG.');
+  let enh=null;
+  try{
+    const bmp=await createImageBitmap(f,{resizeWidth:1600,resizeQuality:'high'}).catch(()=>createImageBitmap(f));
+    const w=bmp.width,h=bmp.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const c=cv.getContext('2d',{willReadFrequently:true});c.fillStyle='#fff';c.fillRect(0,0,w,h);
+    c.filter='grayscale(1) contrast(1.7) brightness(1.1)';c.drawImage(bmp,0,0);c.filter='none';
+    enh=cv.toDataURL('image/jpeg',.9).split(',')[1];
+    if(bmp.close)bmp.close();cv.width=cv.height=0;
+  }catch(_){enh=null}
+  return enh?[base,enh]:[base]}
 async function extractAI(f){
   if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
   const gptFirst=(()=>{try{return localStorage.getItem('bcs_friday_model')==='gpt'}catch(_){return false}})(),order=(GROQ_OK()?['groqv']:[]);let err=null;
