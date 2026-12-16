@@ -1354,8 +1354,13 @@ async function ask(q){
   const m=String(lastErr&&lastErr.message||'');
   w.textContent='FRIDAY could not reach the AI. '+(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'Check the internet connection. If it is fine, the browser may be blocking this file from calling the gateway (CORS).':m)+(errs.length?' Details: '+errs.join(' | '):'')+' Ask again in a moment.'}
 async function send(text){
-  const q=String(text||inp.value).trim();if(!q||busy||!authed())return;inp.value='';say(q,'u');hist.push({role:'user',content:q});busy=true;
+  const q=String(text||inp.value).trim();if(!q||!authed())return;
+  if(busy&&window.__busySince&&Date.now()-window.__busySince>60000)busy=false;
+  if(busy){reply('I am still finishing your last message. Send this again in a moment.');return}
+  inp.value='';say(q,'u');hist.push({role:'user',content:q});busy=true;window.__busySince=Date.now();
   try{
+    if(/\b(google lens|lens)\b/i.test(q)){reply('Google Lens cannot be opened from this app. Tap the camera button beside the message box, take the photo, and I will read it and check the details.');frPulseCam();return}
+    if(/\b(open|take|start|use|scan|show)\b/i.test(q)&&/\b(camera|scanner|photo|picture|receipt|slip)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){frOpenCamera();return}
     if(/\b(diagnos\w*|check (the )?(camera|scanner|scan|ai|connection)|why (is |are )?(the )?(camera|scan\w*|ai|friday) (not|dont|don't|isn't|isnt) work\w*)\b/i.test(q)){await frDiagnose();return}
     if(/\b(scan|camera|photo|picture|receipt|slip)\b/i.test(q)&&/\b(open|take|scan|start|use)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){reply('Tap the camera button beside the message box, photograph the slip, and I will read it and check the details.');return}
     const online=navigator.onLine!==false;
@@ -1599,7 +1604,9 @@ async function extractAI(f){
     for(const k of order.filter(k=>k!=='groqv'||imgs.length<=3)){try{return await run(k,imgs)}catch(e){err=e}}
     throw err}
   const parts=[{img:await imgB64(f)}];
-  for(const k of order){try{return await run(k,parts)}catch(e){err=e}}
+  const LBL={groqv:'Groq vision',claude:'Claude',gpt:'GPT'};
+  try{reply(GROQ_OK()?'Reading the slip with the AI. Groq vision first.':'No Groq key is saved on this phone, so Groq vision was skipped. Type diagnose to check.')}catch(_){}
+  for(const k of order){try{return await run(k,parts)}catch(e){err=e;try{reply((LBL[k]||k)+' could not read it: '+String((e&&e.message)||e).slice(0,160))}catch(_){}}}
   throw err}
 /* Offline reader: used when the AI cannot be reached. Reads the text on the phone and fills the slip fields. The photo is not stored. */
 const amt=x=>{let y=String(x).replace(/\s/g,'');if(/,\d{2}$/.test(y))y=y.replace(/\./g,'').replace(',','.');else y=y.replace(/,/g,'');const n=parseFloat(y);return isNaN(n)?null:n};
@@ -1832,8 +1839,9 @@ function loader(msg){
 async function readFiles(files){
   if(!authed())return;
   if(window.__vlTarget){window.__vlTarget=false;return window.vlReadFiles(files)}
-  if(busy){toast('FRIDAY is still reading the last slip. Please wait for it to finish.');return}
-  busy=true;const my=++runId;window.__ocrRaw='';
+  if(busy&&window.__busySince&&Date.now()-window.__busySince>60000)busy=false;
+  if(busy){toast('FRIDAY is still reading the last slip. Please wait for it to finish.');try{reply('I am still reading the last slip. Send this photo again in a moment.')}catch(_){}return}
+  busy=true;window.__busySince=Date.now();const my=++runId;window.__ocrRaw='';
   try{const all=[];
     for(let n=0;n<files.length;n++){
       if(my!==runId)return;
@@ -2201,5 +2209,16 @@ async function frDiagnose(){
 <script>
 /* Camera button: when a photo is chosen, read it the same way as the scanner */
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='frCamIn'){var f=t.files&&t.files[0];t.value='';if(!f)return;if(!authed()){reply('Please sign in first, then take the photo again.');return}reply('Photo received. Reading the slip now; this takes up to about 30 seconds.');readFiles([f])}},true);
+</script>
+<script>
+/* Camera helpers: open the phone camera from the command, or make the camera button pulse so it is obvious where to tap */
+function frPulseCam(){var b=document.getElementById('frCam');if(b&&b.animate)b.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:500,iterations:4})}
+function frOpenCamera(){
+  var i=document.getElementById('frCamIn');
+  var opened=false;
+  try{if(i){i.click();opened=true}}catch(_){}
+  frPulseCam();
+  reply(opened?'Opening the camera. Take the photo of the slip, then I will read it.':'Tap the camera button beside the message box to open the camera.');
+}
 </script>
 </body></html>
