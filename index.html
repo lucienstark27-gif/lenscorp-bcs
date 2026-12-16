@@ -1327,6 +1327,17 @@ const GROQ_VISION_MODELS=['meta-llama/llama-4-scout-17b-16e-instruct','meta-llam
 const GROQ_VISION=GROQ_VISION_MODELS[0];
 const GROQ_OK=()=>!!ls('bcs_groq_key');
 window.GROQ_OK=window.GROQ_OK||GROQ_OK;
+/* Groq retires models over time, so the vision model list is looked up from Groq's own model list at read time. The fixed names are only a fallback. */
+async function groqVisionList(){
+  const fallback=GROQ_VISION_MODELS.slice();
+  try{
+    const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+ls('bcs_groq_key')}});
+    if(!r.ok)return fallback;
+    const j=await r.json();
+    const ids=(j.data||[]).map(m=>m.id).filter(id=>/vision|llama-4|scout|maverick/i.test(id));
+    return ids.length?ids:fallback;
+  }catch(_){return fallback}
+}
 window.frStream=(...a)=>authed()?stream(...a):Promise.reject(new Error('Please sign in first.'));
 const n0=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:0});
 function sysPrompt(){
@@ -1352,7 +1363,7 @@ async function stream(kind,msgs,sys,onTok,signal){
   let r;
   if(kind==='groq'||kind==='groqv'){
     if(!GROQ_OK())throw new Error('Groq key not set');
-    const models=kind==='groqv'?GROQ_VISION_MODELS:[GROQ_MODEL];
+    const models=kind==='groqv'?await groqVisionList():[GROQ_MODEL];
     for(const mdl of models){
       r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal,headers:{'Authorization':'Bearer '+ls('bcs_groq_key'),'content-type':'application/json'},body:JSON.stringify({model:mdl,stream:true,temperature:0.1,max_tokens:2000,messages:[{role:'system',content:sys}].concat(msgs)})});
       if(r.ok)break;
