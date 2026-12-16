@@ -1648,11 +1648,11 @@ async function pdfToImages(f){
     await pg.render({canvasContext:c,viewport:v}).promise;out.push({img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
   return out}
 const SYS=()=>{const codes=TC_CATS.map(([k,v])=>k+' = '+v).join('; ');
-  return `You read South African till slips, receipts and supplier invoices for a bookkeeping app. Today is ${new Date().toDateString()}.
-The photo may be sideways or upside down. Turn it in your head so the text reads the right way up before you read it.
-Work in two steps. STEP 1: read each slip LINE BY LINE FROM THE TOP DOWN, copying every printed line exactly as it appears into "lines", one array entry per printed line, keeping the numbers and punctuation as printed. If several slips are in the picture, read them one after another, left to right. Write ? for any word you cannot read. STEP 2: fill in the fields, using only what is in those lines.
-Return ONLY JSON, no other words, in exactly this shape: {"slips":[{"lines":[],"date":"YYYY-MM-DD","supplier":"","supplier_vat_no":"","slip_no":"","serial":"","uti":"","description":"","code":"","paid_by":"","total":0,"vat":0}]}
-One object per separate slip or invoice. supplier = the shop or company name. supplier_vat_no = the supplier's VAT number, digits only, empty if none is printed. slip_no = the slip, invoice or ticket number. serial = the S/N printed on the slip, empty if none. uti = the UTI printed on the slip, copied exactly, empty if none. description = what was bought in at most six words. code = the best letter for this expense: ${codes}. paid_by = Cash, Card or EFT if shown, else empty. total = the amount paid in total including VAT, as a number: take it from a TOTAL, AMOUNT DUE or TOTAL DUE line, or for a fuel slip the rand amount paid (not the price per litre). vat = the VAT amount printed on the slip; if only a total and a VAT rate are shown, work out total x 15 / 115 to two decimals; 0 if the slip has no VAT. date = the date on the slip; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.`;};
+  return `You read South African till slips, card machine slips, receipts and supplier invoices for a bookkeeping app. Today is ${new Date().toDateString()}.
+The photo may be sideways, creased or part of a long slip. Read what you can see. Do NOT copy every line. Only fill in the fields.
+Return ONLY JSON, no other words, in exactly this shape: {"slips":[{"date":"YYYY-MM-DD","supplier":"","supplier_vat_no":"","slip_no":"","serial":"","uti":"","description":"","code":"","paid_by":"","total":0,"vat":0}]}
+One object per separate slip or invoice. If this picture is only part of a slip, fill in what is visible and leave the rest empty.
+supplier = the shop or company name, usually the first big line at the top (for example a service station name). supplier_vat_no = the supplier's VAT number, digits only, empty if none is printed. slip_no = the number after Receipt, Slip, Invoice or Ticket. serial = the number after S/N, empty if none. uti = the long code after UTI, copied exactly with its dashes, empty if none. description = what was bought in at most six words; on a card machine slip with no items write the kind of business, for example Fuel or Shop purchase. code = the best letter for this expense: ${codes}. paid_by = Cash, Card or EFT; a Debit or Credit card or Mastercard or Visa means Card. total = the amount paid in total including VAT, as a number, from the TOTAL, AMOUNT or TOTAL DUE line; for a fuel slip the rand amount paid, not the price per litre. vat = the VAT amount printed; if only a total is shown and the slip is for a VAT-able purchase, work out total x 15 / 115 to two decimals; 0 if the slip shows no VAT and you cannot tell. date = the printed date and time line such as 2026-02-10 15:43 becomes 2026-02-10; ignore handwriting; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.`;};
 
 const parse=out=>{const m=String(out).match(/\{[\s\S]*\}/);if(!m)throw new Error('FRIDAY could not read that slip.');const j=JSON.parse(m[0]);if(!j||!Array.isArray(j.slips)||!j.slips.length)throw new Error('I could not find a slip in that picture.');return j.slips.map(x=>{const serial=String(x.serial||'').trim(),uti=String(x.uti||'').trim(),rf=String(x.slip_no||'').trim();return Object.assign({},x,{serial,uti,ref:[serial?'S/N '+serial:'',rf?'Ref '+rf:'',uti?'UTI '+uti:''].filter(Boolean).join(' / ')})})};
 async function run(kind,parts){
@@ -1662,6 +1662,45 @@ async function run(kind,parts){
     :parts.map(p=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+p.img}})).concat([{type:'text',text:txt}]);
   const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},kind==='groqv'?30000:70000);
   try{return parse(await window.frStream(kind,[{role:'user',content}],SYS(),()=>{},ctl?ctl.signal:undefined))}finally{clearTimeout(t)}}
+
+/* Long slips: cut the photo into overlapping bands so the print stays large, read each band, then merge the answers */
+async function sliceBands(f,maxW){
+  let bmp=null;try{bmp=await createImageBitmap(f)}catch(_){return null}
+  const W=bmp.width,H=bmp.height;
+  // only slice tall pictures (a slip is long and thin); otherwise the normal single read is enough
+  const portrait=H/W;
+  if(portrait<1.6){if(bmp.close)bmp.close();return null}
+  const n=Math.min(4,Math.max(3,Math.ceil(portrait/0.8)));
+  const bandH=Math.ceil(H/n*1.28);            // each band is about 28% taller, so neighbours overlap
+  const out=[];
+  for(let k=0;k<n;k++){
+    const y0=Math.max(0,Math.round(k*H/n-(bandH-H/n)/2));
+    const y1=Math.min(H,y0+bandH),hh=y1-y0;
+    const sc=Math.min(1,maxW/W),cw=Math.round(W*sc),ch=Math.round(hh*sc);
+    const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+    const c=cv.getContext('2d',{willReadFrequently:true});c.fillStyle='#fff';c.fillRect(0,0,cw,ch);
+    c.filter='grayscale(1) contrast(1.5) brightness(1.05)';
+    c.drawImage(bmp,0,y0,W,hh,0,0,cw,ch);c.filter='none';
+    out.push(cv.toDataURL('image/jpeg',.88).split(',')[1]);cv.width=cv.height=0;
+  }
+  if(bmp.close)bmp.close();return out}
+/* Merge answers from the bands into one slip: keep the first value that was found for each field */
+function mergeSlips(list){
+  const m={date:'',supplier:'',supplier_vat_no:'',slip_no:'',serial:'',uti:'',description:'',code:'',paid_by:'',total:0,vat:0};
+  const money=x=>{const n=parseFloat(String(x==null?'':x).replace(/[R\s]/gi,'').replace(',','.'));return isNaN(n)?0:n};
+  for(const sl of list){
+    for(const k of ['date','supplier','supplier_vat_no','slip_no','serial','uti','description','code','paid_by']){
+      const v=String(sl[k]==null?'':sl[k]).trim();
+      if(!m[k]&&v)m[k]=v;
+      else if(k==='uti'&&v.length>m[k].length)m[k]=v;      // the longer UTI is the one that was not cut off
+    }
+    const t=money(sl.total),v=money(sl.vat);
+    if(!m.total&&t>0)m.total=t;
+    if(!m.vat&&v>0)m.vat=v;
+  }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(m.date))m.date=m.date;   // left for the form check
+  const ref=[m.serial?'S/N '+m.serial:'',m.slip_no?'Ref '+m.slip_no:'',m.uti?'UTI '+m.uti:''].filter(Boolean).join(' / ');
+  return Object.assign(m,{ref})}
 async function photoVariants(f){
   let base=null;
   for(const max of [1600,1024]){try{base=await imgB64(f,max);if(base)break}catch(_){}}
@@ -1684,6 +1723,19 @@ async function extractAI(f){
     let imgs;try{imgs=await pdfToImages(f)}catch(e){throw err&&!/PDF reader/.test(e.message)?err:e}
     for(const k of order.filter(k=>k!=='groqv'||imgs.length<=3)){try{return await run(k,imgs)}catch(e){err=e}}
     throw err||new Error('Friday needs your Groq key to read the photo. Save it with the gear icon, then press Read photo with Friday.')}
+  /* Tall slip photo: read it in bands first so no lines are skipped */
+  if(order.length){
+    let bands=null;try{bands=await sliceBands(f,1400)}catch(_){bands=null}
+    if(bands&&bands.length){
+      const got=[];let lastErr=null;
+      for(let b=0;b<bands.length;b++){
+        try{loader('Reading part '+(b+1)+' of '+bands.length+'…')}catch(_){}
+        for(const k of order){try{const r=await run(k,[{img:bands[b]}]);if(r&&r.length){got.push(...r);break}}catch(e){lastErr=e}}
+      }
+      if(got.length){const mg=mergeSlips(got);if(mg.total||mg.supplier)return [mg]}
+      err=lastErr||err;
+    }
+  }
   const variants=await photoVariants(f);const parts=[{img:variants[0]}];
   const LBL={groqv:'Groq vision',claude:'Claude',gpt:'GPT'};
   try{reply(GROQ_OK()?'Reading the slip with the AI. Groq vision first.':'No Groq key is saved on this phone, so Groq vision was skipped. Open the gear icon, paste your Groq key and press Save.')}catch(_){}
