@@ -1395,7 +1395,7 @@ async function sendInner(text){
   try{
     if(frNavigate(q)){return}
     if(/\b(upload|attach)\b/i.test(q)){frOpenUpload();return}
-    if(/\b(google lens|lens)\b/i.test(q)){reply('Copy the slip text in Google Lens, then paste it in the box that opens. To upload a photo instead, use the folder button.');pasteSlip('',false);return}
+    if(/\b(google lens|lens)\b/i.test(q)){reply('Copy the slip text in Google Lens, then paste it in the box that opens.');pasteSlip('',false);return}
     if(/\b(open|take|start|use|scan|show)\b/i.test(q)&&/\b(camera|scanner|photo|picture|receipt|slip)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){frOpenCamera();return}
     if(/\b(diagnos\w*|check (the )?(camera|scanner|scan|ai|connection)|why (is |are )?(the )?(camera|scan\w*|ai|friday) (not|dont|don't|isn't|isnt) work\w*)\b/i.test(q)){await frDiagnose();return}
     if(/\b(scan|camera|photo|picture|receipt|slip)\b/i.test(q)&&/\b(open|take|scan|start|use)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){reply('Tap the camera button beside the message box, photograph the slip, and I will read it and check the details.');return}
@@ -1422,12 +1422,13 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y. <small style="font-size:10px;font-weight:400;opacity:.85">build 2026-12-16 12:55</small></b><span><button type="button" id="frEnd" title="End chat" style="margin-right:6px;padding:4px 8px;border:1px solid #d9c27a;border-radius:8px;background:none;color:#f3ecd2;font:12px system-ui,sans-serif">End chat</button><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" data-live="1" aria-label="Scan a receipt with the camera" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📷<input type="file" id="frCamIn" accept="image/*;capture=camera" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frLens" aria-label="Google Lens" title="Read a slip with Google Lens">\ud83d\udd0d</button><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y. <small style="font-size:10px;font-weight:400;opacity:.85">build 2026-12-16 12:55</small></b><span><button type="button" id="frEnd" title="End chat" style="margin-right:6px;padding:4px 8px;border:1px solid #d9c27a;border-radius:8px;background:none;color:#f3ecd2;font:12px system-ui,sans-serif">End chat</button><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" data-live="1" aria-label="Paste Google Lens text" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📋<input type="file" id="frCamIn" accept="image/*;capture=camera" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frLens" aria-label="Google Lens" title="Read a slip with Google Lens">\ud83d\udd0d</button><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
   const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
   u.onchange=()=>{ls(MDL,u.value)};v.onchange=()=>{ls(VOX,v.checked?'1':'0');if(!v.checked)try{speechSynthesis.cancel()}catch(_){}};
   pn.querySelector('#frG').onclick=()=>{S.style.display=S.style.display==='block'?'none':'block'};
+  if(pn.querySelector('#frUp'))pn.querySelector('#frUp').style.display='none';
   pn.querySelector('#frX').onclick=()=>open(false);pn.querySelector('#frEnd').onclick=()=>endChat();pn.querySelector('#frLens').onclick=()=>frLens();pn.querySelector('#frMin').onclick=()=>open(false);pn.querySelector('#frFS').onclick=()=>frToggleFull();pn.querySelector('#frN').onclick=()=>send();micB.onclick=mic;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
   tab.onclick=()=>open(true)}
@@ -1466,6 +1467,7 @@ function strip(){const el=pn&&pn.querySelector('#frW');if(!el)return;el.textCont
 const conditionsLine=()=>'Right now in '+LIVE.place+': '+LIVE.temp+'\u00B0C, '+LIVE.desc+', wind '+LIVE.wind+' km/h, gusts up to '+LIVE.gust+' km/h'+(LIVE.rain!=null?'. Chance of rain in the next 12 hours: up to '+LIVE.rain+'%.':'.')+(LIVE.loc?'':' Location access was not allowed, so I am showing Durban.');
 function refresh(announce){return conditions().then(()=>{strip();if(announce)reply(conditionsLine(),true)}).catch(()=>{LIVE.ok=false;strip();if(announce)reply('I could not load the live weather just now. Please check the internet connection.')})}
 function frLens(){
+  pasteSlip('',false);return;
   window.__frLensPending=true;window.__frLensBefore='';
   try{navigator.clipboard.readText().then(t=>{window.__frLensBefore=(t||'').trim()}).catch(()=>{})}catch(_){}
   say('Google Lens is opening. Copy the slip text there, then come back to Friday and I will read it in.','f');
@@ -1644,8 +1646,12 @@ async function pdfToImages(f){
     await pg.render({canvasContext:c,viewport:v}).promise;out.push({img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
   return out}
 const SYS=()=>{const codes=TC_CATS.map(([k,v])=>k+' = '+v).join('; ');
-  return 'You read South African till slips, receipts and supplier invoices for a bookkeeping app. Today is '+new Date().toDateString()+'.\nReturn ONLY JSON, no other words, in exactly this shape: {"slips":[{"date":"YYYY-MM-DD","supplier":"","supplier_vat_no":"","slip_no":"","serial":"","uti":"","description":"","code":"","paid_by":"","total":0,"vat":0}]}\n'+
-  'One object per separate slip or invoice in the picture or document. supplier = the shop or company name. supplier_vat_no = the supplier\u2019s VAT number, digits only, empty if none is printed. slip_no = the slip, invoice or ticket number. serial = the S/N printed on the slip, empty if none. uti = the UTI printed on the slip, copied exactly, empty if none. description = what was bought in at most six words. code = the best letter for this expense: '+codes+'. paid_by = Cash, Card or EFT if shown, else empty. total = the total paid including VAT, as a number. vat = the VAT amount printed on the slip; if only a total and a VAT rate are shown, work out total x 15 / 115 to two decimals; 0 if the slip has no VAT. date = the date on the slip; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.'};
+  return `You read South African till slips, receipts and supplier invoices for a bookkeeping app. Today is ${new Date().toDateString()}.
+The photo may be sideways or upside down. Turn it in your head so the text reads the right way up before you read it.
+Work in two steps. STEP 1: read each slip LINE BY LINE FROM THE TOP DOWN, copying every printed line exactly as it appears into "lines", one array entry per printed line, keeping the numbers and punctuation as printed. If several slips are in the picture, read them one after another, left to right. Write ? for any word you cannot read. STEP 2: fill in the fields, using only what is in those lines.
+Return ONLY JSON, no other words, in exactly this shape: {"slips":[{"lines":[],"date":"YYYY-MM-DD","supplier":"","supplier_vat_no":"","slip_no":"","serial":"","uti":"","description":"","code":"","paid_by":"","total":0,"vat":0}]}
+One object per separate slip or invoice. supplier = the shop or company name. supplier_vat_no = the supplier's VAT number, digits only, empty if none is printed. slip_no = the slip, invoice or ticket number. serial = the S/N printed on the slip, empty if none. uti = the UTI printed on the slip, copied exactly, empty if none. description = what was bought in at most six words. code = the best letter for this expense: ${codes}. paid_by = Cash, Card or EFT if shown, else empty. total = the amount paid in total including VAT, as a number: take it from a TOTAL, AMOUNT DUE or TOTAL DUE line, or for a fuel slip the rand amount paid (not the price per litre). vat = the VAT amount printed on the slip; if only a total and a VAT rate are shown, work out total x 15 / 115 to two decimals; 0 if the slip has no VAT. date = the date on the slip; if the year is missing use the current year. Never guess a value you cannot read: use an empty string or 0 instead.`;};
+
 const parse=out=>{const m=String(out).match(/\{[\s\S]*\}/);if(!m)throw new Error('FRIDAY could not read that slip.');const j=JSON.parse(m[0]);if(!j||!Array.isArray(j.slips)||!j.slips.length)throw new Error('I could not find a slip in that picture.');return j.slips.map(x=>{const serial=String(x.serial||'').trim(),uti=String(x.uti||'').trim(),rf=String(x.slip_no||'').trim();return Object.assign({},x,{serial,uti,ref:[serial?'S/N '+serial:'',rf?'Ref '+rf:'',uti?'UTI '+uti:''].filter(Boolean).join(' / ')})})};
 async function run(kind,parts){
   const txt='Read this and return the JSON.';
@@ -1675,17 +1681,18 @@ async function extractAI(f){
     
     let imgs;try{imgs=await pdfToImages(f)}catch(e){throw err&&!/PDF reader/.test(e.message)?err:e}
     for(const k of order.filter(k=>k!=='groqv'||imgs.length<=3)){try{return await run(k,imgs)}catch(e){err=e}}
-    throw err}
+    throw err||new Error('Friday needs your Groq key to read the photo. Save it with the gear icon, then press Read photo with Friday.')}
   const variants=await photoVariants(f);const parts=[{img:variants[0]}];
   const LBL={groqv:'Groq vision',claude:'Claude',gpt:'GPT'};
   try{reply(GROQ_OK()?'Reading the slip with the AI. Groq vision first.':'No Groq key is saved on this phone, so Groq vision was skipped. Open the gear icon, paste your Groq key and press Save.')}catch(_){}
   for(const k of order){for(const img of variants){try{const r=await run(k,[{img}]);if(r.some(x=>x.total))return r;err=new Error('no total found');}catch(e){err=e}}}
   for(const k of order.slice(0,0)){try{return await run(k,parts)}catch(e){err=e;try{reply((LBL[k]||k)+' could not read it: '+String((e&&e.message)||e).slice(0,160))}catch(_){}}}
-  throw err}
+  throw err||new Error('Friday needs your Groq key to read the photo. Save it with the gear icon, then press Read photo with Friday.')}
 /* Offline reader: used when the AI cannot be reached. Reads the text on the phone and fills the slip fields. The photo is not stored. */
 const amt=x=>{let y=String(x).replace(/\s/g,'');if(/,\d{2}$/.test(y))y=y.replace(/\./g,'').replace(',','.');else y=y.replace(/,/g,'');const n=parseFloat(y);return isNaN(n)?null:n};
 const amts=s=>(String(s).match(/\d{1,3}(?:[ ,.]\d{3})*[.,]\d{2}\b|\d+[.,]\d{2}\b/g)||[]).map(amt).filter(n=>n!=null);
 function parseSlip(t){
+  t=String(t).replace(/(^|\s)[R&]\s?(\d{1,6})[ .,](\d{2})\b/gm,'$1R $2.$3');
   const L=t.split(/\n/).map(x=>x.trim()).filter(Boolean),all=L.join('\n');
   let date='';const d1=/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(all),d2=/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})\b/.exec(all);
   if(d1)date=d1[1]+'-'+String(+d1[2]).padStart(2,'0')+'-'+String(+d1[3]).padStart(2,'0');
@@ -1716,6 +1723,30 @@ async function prep(src,mode){
   c.drawImage(bmp,0,0);c.filter='none';if(bmp.close)bmp.close();
   if(mode==='bin'){const id=c.getImageData(0,0,w,h),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i]>140?255:0;d[i]=d[i+1]=d[i+2]=v}c.putImageData(id,0,0)}
   const url=cv.toDataURL('image/png');cv.width=cv.height=0;return url}
+/* Phones often save receipts sideways or upside down. Text read at 0 degrees is then gibberish,
+   so the photo is turned to each of the four positions and the turn that reads best is kept. */
+const SLIP_WORDS=/\b(total|vat|tax|invoice|receipt|slip|amount|card|cash|debit|visa|master|eft|date|fuel|diesel|petrol|unleaded|litre|litres|ltr|customer|loyalty|thank|operator|shift|terms|points|change|paid)\b/gi;
+function slipScore(t){
+  const kw=(t.match(SLIP_WORDS)||[]).length;
+  const money=(t.match(/\d+[.,]\d{2}\b/g)||[]).length;
+  const date=/\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}|\d{1,2}[\/.\-]\d{1,2}[\/.\-](\d{4}|\d{2})\b/.test(t)?1:0;
+  return kw*3+Math.min(money,10)+date*3;
+}
+function slipQuality(sl){return (sl.date?3:0)+(sl.total>0?3:0)+(sl.supplier?2:0)+(sl.ref||sl.slip_no||sl.uti?1:0)+(sl.paid_by?1:0)}
+function slipPng(bmp,mode,angle,maxSide){
+  const k=Math.min(1,maxSide/Math.max(bmp.width,bmp.height));
+  const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+  const turned=angle===90||angle===270;
+  const cv=document.createElement('canvas');cv.width=turned?h:w;cv.height=turned?w:h;
+  const c=cv.getContext('2d',{willReadFrequently:true});
+  c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+  c.translate(cv.width/2,cv.height/2);c.rotate(angle*Math.PI/180);
+  c.filter=mode==='bin'?'grayscale(1) contrast(1.9) brightness(1.1)':'grayscale(1) contrast(1.5)';
+  c.drawImage(bmp,-w/2,-h/2,w,h);
+  c.filter='none';c.setTransform(1,0,0,1,0,0);
+  if(mode==='bin'){const id=c.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i]>140?255:0;d[i]=d[i+1]=d[i+2]=v}c.putImageData(id,0,0)}
+  const url=cv.toDataURL('image/png');cv.width=cv.height=0;return url;
+}
 async function ocrSlips(f){
   const pages=[];
   if(isPdf(f)){for(const p of await pdfToImages(f))pages.push(await (await fetch('data:image/jpeg;base64,'+p.img)).blob())}else pages.push(f);
@@ -1723,9 +1754,32 @@ async function ocrSlips(f){
   const W=await Tesseract.createWorker('eng');const out=[];let raw='';
   try{
     try{await W.setParameters({tessedit_pageseg_mode:'4'})}catch(_){}
-    for(const pg of pages){let sl=null;
-      for(const mode of ['gray','bin']){const r=await W.recognize(await prep(pg,mode));const txt=(r&&r.data&&r.data.text)||'';raw+=txt+'\n';sl=parseSlip(txt);if(sl.total&&sl.supplier)break}
-      if(sl&&(sl.total||sl.supplier))out.push(sl)}
+    for(const pg of pages){
+      const bmp=await createImageBitmap(pg).catch(()=>null);
+      let angle=0;
+      if(bmp){
+        let best=-1;
+        for(const a of [0,180,90,270]){
+          const r=await W.recognize(slipPng(bmp,'gray',a,1000));
+          const s=slipScore((r&&r.data&&r.data.text)||'');
+          if(s>best){best=s;angle=a}
+          if(a===0&&s>=18)break;
+        }
+        raw+='[photo turned '+angle+' degrees]\n';
+      }
+      let sl=null;
+      const passes=[['gray',4],['bin',4],['gray',6]];
+      for(const [mode,psm] of passes){
+        if(psm===6){try{await W.setParameters({tessedit_pageseg_mode:'6'})}catch(_){}}
+        const url=bmp?slipPng(bmp,mode,angle,2200):await prep(pg,mode);
+        const r=await W.recognize(url);
+        const txt=(r&&r.data&&r.data.text)||'';raw+=txt+'\n';
+        const cand=parseSlip(txt);
+        if(!sl||slipQuality(cand)>slipQuality(sl))sl=cand;
+      }
+      try{await W.setParameters({tessedit_pageseg_mode:'4'})}catch(_){}
+      if(sl&&(sl.total||sl.supplier)){sl._ocr=true;out.push(sl)}
+    }
   }finally{try{await W.terminate()}catch(_){}}
   window.__ocrRaw=raw;
   if(!out.length)throw new Error('I could not read the figures from that picture. Type them in below.');
@@ -1754,8 +1808,7 @@ async function extract(f){
     let pages=null;try{pages=await pdfPages(f)}catch(_){pages=null}
     if(pages){const slips=pages.filter(t=>t.trim()).map(parseSlip).filter(x=>x.total);if(slips.length)return slips}
   }
-  try{return await extractAI(f)}
-  catch(e){toast('The AI could not read the slip ('+String((e&&e.message)||e).slice(0,160)+'). Reading it on this phone instead.');return await ocrSlips(f)}
+  return await extractAI(f);
 }
 /* Final fallback: type the slip in by hand, pre-filled with anything that was read */
 function manualSlip(pref){
@@ -1765,12 +1818,12 @@ function manualSlip(pref){
   box.style.cssText='background:#fff;color:#111;width:min(520px,100vw);max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px;font:14px system-ui,sans-serif;box-sizing:border-box';
   const F=[['date','Date (YYYY-MM-DD)',p.date],['supplier','Supplier name',p.supplier],['supplier_vat_no','Supplier VAT no. (10 digits)',p.supplier_vat_no],['slip_no','Slip / invoice no.',p.slip_no],['description','What was bought',p.description],['code','Code (letter A to M)',p.code],['paid_by','Paid by (Cash, Card or EFT)',p.paid_by],['total','Total paid incl. VAT (R)',p.total],['vat','VAT in the total (R)',p.vat]];
   const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-  box.innerHTML='<h3 style="margin:0 0 6px">Type in the slip</h3><p style="margin:0 0 10px;color:#555">Copy the figures from the slip. Only the row in the computation is kept; the photo is not.</p>'
+  box.innerHTML='<h3 style="margin:0 0 6px">Type in the slip</h3><p style="margin:0 0 10px;color:#555">Copy the figures from the slip. Only the row in the computation is kept; the photo stays until you add or cancel this slip.</p>'
     +F.map(([k,l,v])=>'<label style="display:block;margin-bottom:8px">'+l+'<input data-k="'+k+'" value="'+esc(v)+'" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #888;border-radius:8px;font:inherit"></label>').join('')
     +(window.__ocrRaw?'<details style="margin:8px 0"><summary>Text read from the picture</summary><pre style="white-space:pre-wrap;font:12px monospace;color:#333">'+esc(window.__ocrRaw)+'</pre></details>':'')
-    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button data-m=no style="padding:10px 14px;border:1px solid #888;border-radius:8px;background:#fff">Cancel</button><button data-m=ok style="padding:10px 14px;border:0;border-radius:8px;background:#0b3d2e;color:#fff;font-weight:600">Add to computation</button></div>';
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button data-m=retry style="padding:10px 14px;border:1px solid #0b3d2e;border-radius:8px;background:#fff;color:#0b3d2e;font-weight:600">Read photo with Friday</button><button data-m=no style="padding:10px 14px;border:1px solid #888;border-radius:8px;background:#fff">Cancel</button><button data-m=ok style="padding:10px 14px;border:0;border-radius:8px;background:#0b3d2e;color:#fff;font-weight:600">Add to computation</button></div>';
   ov.appendChild(box);document.body.appendChild(ov);
-  box.onclick=ev=>{const b=ev.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='no'){ov.remove();return}
+  box.onclick=ev=>{const b=ev.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='no'){ov.remove();return}if(b.dataset.m==='retry'){ov.remove();if(window.__lastPhoto)window.tcReadSlips([window.__lastPhoto]);return}
     const g=k=>box.querySelector('[data-k="'+k+'"]').value.trim();
     const total=num(g('total'));if(!total){toast('Enter the total paid.');return}
     const sl={date:g('date'),supplier:g('supplier'),supplier_vat_no:g('supplier_vat_no'),slip_no:g('slip_no'),description:g('description'),code:g('code'),paid_by:g('paid_by'),total,vat:num(g('vat'))};
@@ -1907,13 +1960,13 @@ async function readFiles(files){
       loader('Reading '+(files[n].name||'the photo')+(files.length>1?' ('+(n+1)+' of '+files.length+')':'')+'…');
       all.push(...await extract(files[n]))}
     if(my!==runId||!authed())return;
-    loader(null);const __m=addRows(all);toast(__m);try{reply(__m)}catch(_){}}
+    loader(null);if(all.some(s=>s._ocr)){manualSlip(all[0]);toast('Read the photo. Check the figures in the form, then save.');try{reply('I read the photo and filled the form. Check each figure before you save, because text read from a photo can be wrong.')}catch(_){}return}const __m=addRows(all);toast(__m);try{reply(__m)}catch(_){}}
   catch(e){
     if(my!==runId)return;
     loader(null);
     const m=String(e&&e.message||e);
     toast(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'The AI is not reachable (check the connection or the gateway). Type the figures in the form.':'Could not read the slip: '+m.slice(0,160)+'. Type the figures in the form.');
-    try{reply('I could not read this photo automatically. The form has opened so you can type the figures in. Reason: '+m.slice(0,160))}catch(_){}
+    try{reply('Friday could not read this photo. Your photo is kept: press Read photo with Friday to try again, or type the figures in. Reason: '+m.slice(0,160))}catch(_){}
     manualSlip(window.__ocrRaw?parseSlip(window.__ocrRaw):null)}
   finally{if(my===runId){busy=false;loader(null)}}
 }
@@ -2290,6 +2343,7 @@ document.addEventListener('visibilitychange',function(){
 /* Camera helpers: open the phone camera from the command, or make the camera button pulse so it is obvious where to tap */
 function frPulseCam(){var b=document.getElementById('frCam');if(b&&b.animate)b.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:500,iterations:4})}
 function frOpenCamera(){
+  pasteSlip('',false);return;
   frPulseCam();
   reply('Tap the button below to open the camera, then photograph the slip.');
   frConfirm('Open camera',function(){var i=document.getElementById('frCamIn');if(i)i.click()});
@@ -2313,6 +2367,7 @@ document.addEventListener('click',function(e){
 <script>
 /* Upload helper: opens the folder button's file chooser (photos and PDFs from the phone) */
 function frOpenUpload(){
+  pasteSlip('',false);return;
   frPulseCam();
   reply('Tap the button below to choose a photo or PDF from your phone. It is read as soon as you pick it.');
   frConfirm('Choose photo or PDF',function(){var i=document.getElementById('frUpIn');if(i)i.click()});
@@ -2331,9 +2386,8 @@ function openAddSlip(){
   box.style.cssText='background:#fff;color:#111;width:min(520px,100vw);border-radius:14px 14px 0 0;padding:16px;font:14px system-ui,sans-serif;box-sizing:border-box';
   var btn='display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:14px;border:1px solid #0b3d2e;border-radius:10px;background:#fff;color:#0b3d2e;font:600 15px system-ui,sans-serif;text-align:left';
   box.innerHTML='<h3 style="margin:0 0 6px">Add a slip</h3>'
-    +'<p style="margin:0 0 10px;color:#555">Copy the slip text in Google Lens, then paste it here. To upload a photo, use the folder button in the FRIDAY chat.</p>'
-    +'<button data-s=lens style="'+btn+'">Open Google Lens</button>'
-    +'<button data-s=paste style="'+btn+'">Paste text from Google Lens</button>'
+    +'<p style="margin:0 0 10px;color:#555">Copy the slip text in Google Lens, then paste it here. </p>'
+        +'<button data-s=paste style="'+btn+'">Paste text from Google Lens</button>'
     +'<button data-s=no style="margin-top:4px;padding:10px;border:0;background:none;color:#555;width:100%">Close</button>';
   ov.appendChild(box);document.body.appendChild(ov);
   box.onclick=function(ev){var t=ev.target.closest('[data-s]');if(!t)return;var k=t.dataset.s;ov.remove();
