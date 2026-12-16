@@ -1352,7 +1352,7 @@ async function ask(q){
   if(off){w.textContent='Offline answer (the AI could not be reached): '+off;hist.push({role:'assistant',content:off});try{speak(off)}catch(_){};return}
   if(hist.length&&hist[hist.length-1].role==='user')hist.pop();
   const m=String(lastErr&&lastErr.message||'');
-  w.textContent='FRIDAY could not reach the AI. '+(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'Check the internet connection. If it is fine, the browser may be blocking this file from calling the gateway (CORS).':m)+(errs.length?' Details: '+errs.join(' | '):'')+' Ask again in a moment.'}
+  w.textContent=(GROQ_OK()?'':'No Groq key is saved. Open the gear icon, paste your Groq key and press Save. ')+'FRIDAY could not reach the AI. '+(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'Check the internet connection. If it is fine, the browser may be blocking this file from calling the gateway (CORS).':m)+(errs.length?' Details: '+errs.join(' | '):'')+' Ask again in a moment.'}
 async function send(text){
   const q=String(text||inp.value).trim();if(!q||!authed())return;
   if(busy&&window.__busySince&&Date.now()-window.__busySince>60000)busy=false;
@@ -1386,7 +1386,7 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><label id="frCam" aria-label="Scan a receipt with the camera" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📷<input type="file" id="frCamIn" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label><div style="margin-top:8px"><label>Groq key (saved on this phone only)<input id="frK" type="password" autocomplete="off" placeholder="paste your gsk_ key here" style="width:100%;box-sizing:border-box"></label><button type="button" id="frKS" style="margin-top:6px">Save key</button> <span id="frKT" style="font-size:12px"></span></div></div><div id="frB"><label id="frCam" aria-label="Scan a receipt with the camera" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📷<input type="file" id="frCamIn" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><label id="frUp" aria-label="Upload a photo or PDF" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📁<input type="file" id="frUpIn" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
   const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
@@ -1605,7 +1605,7 @@ async function extractAI(f){
     throw err}
   const parts=[{img:await imgB64(f)}];
   const LBL={groqv:'Groq vision',claude:'Claude',gpt:'GPT'};
-  try{reply(GROQ_OK()?'Reading the slip with the AI. Groq vision first.':'No Groq key is saved on this phone, so Groq vision was skipped. Type diagnose to check.')}catch(_){}
+  try{reply(GROQ_OK()?'Reading the slip with the AI. Groq vision first.':'No Groq key is saved on this phone, so Groq vision was skipped. Open the gear icon, paste your Groq key and press Save.')}catch(_){}
   for(const k of order){try{return await run(k,parts)}catch(e){err=e;try{reply((LBL[k]||k)+' could not read it: '+String((e&&e.message)||e).slice(0,160))}catch(_){}}}
   throw err}
 /* Offline reader: used when the AI cannot be reached. Reads the text on the phone and fills the slip fields. The photo is not stored. */
@@ -1837,7 +1837,7 @@ function loader(msg){
     lt.textContent=msg+(sec>=3?' ('+sec+' s)':'')+(sec>=45?' Still working.':'');cb.style.display=sec>=45?'inline-block':'none'},500);
 }
 async function readFiles(files){
-  if(!authed())return;
+  if(!authed()){reply('Please sign in first.');return}
   if(window.__vlTarget){window.__vlTarget=false;return window.vlReadFiles(files)}
   if(busy&&window.__busySince&&Date.now()-window.__busySince>60000)busy=false;
   if(busy){toast('FRIDAY is still reading the last slip. Please wait for it to finish.');try{reply('I am still reading the last slip. Send this photo again in a moment.')}catch(_){}return}
@@ -2129,6 +2129,8 @@ var FR_LIB=[
  {k:['diagnose','diagnostics','self check','check scanner'],a:'Type diagnose in FRIDAY to check the page address, the internet, the camera button, the saved Groq key, the Groq AI, the Claude and GPT gateway, and the PDF and photo readers. Each part is reported as working or not working.'},
  {k:['pdf reader','read pdf','pdf'],a:'The PDF reader is on the dashboard. Tap it, choose a PDF, and the text of each page is shown on the phone. A scanned PDF is a picture and has no text to read.'},
  {k:['groq key','api key','key rejected','paste key'],a:'FRIDAY asks for your Groq key once and keeps it only on this phone. If the self-check says the key was rejected, create a new key at console.groq.com and paste it when FRIDAY asks.'}
+,
+ {k:['document correction','phone camera','camera app','smart camera','ai feature','ai features'],a:'Your phone camera can do the correction for you. Open the Camera app, tap More, choose Document Correction, and photograph the slip. Save the corrected photo. Then in FRIDAY tap the upload button (folder icon) beside the message box and choose that photo. FRIDAY can only read photos sent to her; she cannot control the camera app or the phone AI features.'}
 ];
 function frNorm(q){return String(q).toLowerCase().replace(/[^a-z0-9%\s]/g,' ').replace(/\s+/g,' ').trim()}
 function frLibScore(e,s){var n=0;e.k.forEach(function(k){if((' '+s+' ').indexOf(' '+k+' ')>-1)n++});return n}
@@ -2207,8 +2209,25 @@ async function frDiagnose(){
 }
 </script>
 <script>
-/* Camera button: when a photo is chosen, read it the same way as the scanner */
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='frCamIn'){var f=t.files&&t.files[0];t.value='';if(!f)return;if(!authed()){reply('Please sign in first, then take the photo again.');return}reply('Photo received. Reading the slip now; this takes up to about 30 seconds.');readFiles([f])}},true);
+/* Photo handler: every photo from the camera or the upload button comes here and is reported in the chat */
+window.__frGotFile=false;window.__frPickAt=0;
+var __frSeen=new WeakSet();
+function frTakePhoto(f){
+  if(!f||__frSeen.has(f))return;__frSeen.add(f);window.__frGotFile=true;
+  if(!authed()){reply('Please sign in first, then choose the photo again.');return}
+  reply('Photo received: '+(f.name||'camera photo')+' ('+Math.max(1,Math.round(f.size/1024))+' KB). Reading the slip now.');
+  try{readFiles([f])}catch(e){reply('The photo could not be started: '+((e&&e.message)||e))}
+}
+function frFileChosen(e){var t=e.target;if(!t||!t.files||!t.files.length)return;if(t.id!=='frCamIn'&&t.id!=='frUpIn')return;var f=t.files[0];t.value='';frTakePhoto(f)}
+document.addEventListener('change',frFileChosen,true);
+document.addEventListener('input',frFileChosen,true);
+document.addEventListener('click',function(e){var l=e.target.closest&&e.target.closest('#frCam,#frUp');if(l){window.__frGotFile=false;window.__frPickAt=Date.now()}},true);
+/* If the camera or chooser closes without a photo, say so in the chat */
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible'||!window.__frPickAt)return;
+  var at=window.__frPickAt;window.__frPickAt=0;
+  setTimeout(function(){if(!window.__frGotFile&&Date.now()-at<300000){reply('No photo came back from the camera. Tap the upload button (folder icon) to choose the photo from your phone.')}},2500);
+});
 </script>
 <script>
 /* Camera helpers: open the phone camera from the command, or make the camera button pulse so it is obvious where to tap */
@@ -2220,5 +2239,20 @@ function frOpenCamera(){
   frPulseCam();
   reply(opened?'Opening the camera. Take the photo of the slip, then I will read it.':'Tap the camera button beside the message box to open the camera.');
 }
+</script>
+<script>
+/* Groq key box in FRIDAY's settings: save the key on this phone and show whether a key is saved */
+function frKeyStatus(){var t=document.getElementById('frKT');if(t)t.textContent=ls('bcs_groq_key')?'Saved on this phone.':'Not saved yet. Paste it above and press Save.'}
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.closest&&t.closest('#frKS')){
+    var inp=document.getElementById('frK'),k=((inp&&inp.value)||'').trim();
+    if(k.length<20){frKeyStatus();var st=document.getElementById('frKT');if(st)st.textContent='That looks too short. Paste the whole key.';return}
+    ls('bcs_groq_key',k);if(inp)inp.value='';frKeyStatus();
+    try{reply('Groq key saved on this phone. FRIDAY will use Groq first now.')}catch(_){}
+    return;
+  }
+  if(t.closest&&t.closest('#frG'))setTimeout(frKeyStatus,50);
+},true);
 </script>
 </body></html>
