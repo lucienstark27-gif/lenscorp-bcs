@@ -403,7 +403,7 @@ return `<div id=alr>${alrHtml()}</div>${rc}
 <div class=cg>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class=h>${x}</div>`).join('')}${cells}</div>
 <div class=lgd><span>${IC.ok} Done (${cnt.ok})</span><span>${IC.on} On schedule (${cnt.on})</span><span>${IC.bad} Missed (${cnt.bad})</span><span class=mut>Sync: press &ldquo;Sync to my calendar&rdquo; and open the .ics file in Google, Outlook or Apple Calendar. Exporting again updates the same events.</span></div>
 </div>
-${msg?`<p class="mut st" role=status>${e(msg)}</p>`:''}<div class=bt><button class=pb data-a=clients>Clients</button><button class=pb data-a=tax>Tax calculator</button><button class=pb data-a=tcomp>TAX COMPUTATION</button><button class=pb data-a=inv>Invoice maker</button><button class=pb data-a=vlog>Vehicle log</button><button class=pb data-a=settings>Settings</button><button class=pb data-a=lgout>Sign out</button></div>`}
+${msg?`<p class="mut st" role=status>${e(msg)}</p>`:''}<div class=bt><button class=pb data-a=clients>Clients</button><button class=pb data-a=tax>Tax calculator</button><button class=pb data-a=tcomp>TAX COMPUTATION</button><button class=pb data-a=pdfrd>PDF reader</button><button class=pb data-a=inv>Invoice maker</button><button class=pb data-a=vlog>Vehicle log</button><button class=pb data-a=settings>Settings</button><button class=pb data-a=lgout>Sign out</button></div>`}
 function dp(){const t=TD(),A=act(),L=EV().filter(x=>x.d===sel),AC=Object.entries(A[sel]||{}),rel=sel===t?'Today':sel<t?'Past date':'Upcoming \u00b7 in '+dd(sel,t)+' days';
 return `<div class=mut><button class=lk data-a=home>Calendar</button> &rsaquo; ${dm(sel)}</div><h1>${new Date(sel+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h1><div class=mut>${rel}</div><p class=mut role=status>${e(msg)}</p>
 <div class=card><h3>Work and documents</h3>${L.length?L.slice().sort((p,q)=>(p.tm||'')<(q.tm||'')?-1:(p.tm||'')>(q.tm||'')?1:0).map(x=>evRow(x)).join(''):`<p class=mut>${sel<t?'Nothing was scheduled.':'Nothing scheduled.'}</p>`}</div>
@@ -1095,7 +1095,8 @@ function tcBuild(){
 window.addEventListener('beforeprint',()=>{if(view==='tcomp')tcBuild();else['tcp','tcpcss'].forEach(id=>document.getElementById(id)?.remove())});
 window.addEventListener('afterprint',()=>{tcBlank=false});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=+b.dataset.v;
-  if(a==='tcomp'){view='tcomp';tcPg=1;render()}
+  if(a==='pdfrd'){openPdfReader()}
+  else if(a==='tcomp'){view='tcomp';tcPg=1;render()}
   else if(a==='tcpg'){tcPg=v;render()}
   else if(a==='tcsh'){tcSh=(tcSh+v+TCD.sheets.length)%TCD.sheets.length;render()}
   else if(a==='tcadd'){TCD.sheets.push(tcNew());tcSh=TCD.sheets.length-1;tcSave();render()}
@@ -1292,12 +1293,15 @@ function local(q){
   return null}
 /* ---- AI brain: your gateway, only ever called while signed in ---- */
 const GW='https://api.openapis.online',GWK='admin',MODELS={claude:'claude-opus-5-5',gpt:'gpt-5.4'};
+/* Groq is the first choice for FRIDAY (fast). Paste your key below. If it is left as is, Groq is skipped. */
+const GROQ_MODEL='openai/gpt-oss-120b',GROQ_VISION='qwen/qwen3.8-27b';
+const GROQ_OK=()=>!!ls('bcs_groq_key');
 window.frStream=(...a)=>authed()?stream(...a):Promise.reject(new Error('Please sign in first.'));
 const n0=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:0});
 function sysPrompt(){
   let lo=0;const br=BR.map(([hi,r,b])=>{const t=(lo?'R'+n0(lo+1):'R1')+(hi===Infinity?' and above':' to R'+n0(hi))+': '+(b?'R'+n0(b)+' plus ':'')+Math.round(r*100)+'%'+(lo?' of the amount above R'+n0(lo):'');lo=hi;return t}).join('; ');
   return 'You are FRIDAY, the assistant that Mr Stark (Lucien Stark) personally designed for the Lenscorp (Pty) Ltd bookkeeping and accounting app, South Africa. You are speaking with a client of Mr Stark, on his behalf. Never call the person Mr Stark. Refer to Mr Stark by name in the third person where natural (for example, Mr Stark would advise...). Be warm, personal and professional, as if Mr Stark were there himself. Today is '+new Date().toDateString()+'.\n'+
-  'You are an expert in South African VAT, income tax, company tax, bookkeeping and SARS administration. Understand typos and voice-to-text errors and answer the intent. Give the real answer first, then a short reason. Speak in two to six short sentences; for a calculation show the arithmetic on short lines. Never invent figures, section numbers or deadlines: if you are not sure, say so and point to the SARS rule or eFiling. You are not a registered tax practitioner, so for filing decisions say to confirm with SARS or the accountant.\n'+
+  'You are an expert in South African VAT, income tax, company tax, bookkeeping and SARS administration. Understand typos and voice-to-text errors and answer the intent. Give the real answer first, then a short reason. Be direct and quick: answer first, then the reason, in two to six short sentences; for a calculation show the arithmetic on short lines. Never invent figures, section numbers or deadlines: if you are not sure, say so and point to the SARS rule or eFiling. You are not a registered tax practitioner, so for filing decisions say to confirm with SARS or the accountant.\n'+
   'VAT: standard rate 15%. VAT inclusive amount = exclusive x 1.15; VAT inside an inclusive amount = amount x 15/115. Compulsory registration when taxable supplies exceed R2,300,000 in any 12 months; voluntary registration from R120,000 (thresholds from 1 April 2026, as in this app). Output VAT less input VAT is paid to or refunded by SARS on the VAT201. Zero-rated supplies (e.g. exports, basic foodstuffs) still allow input claims; exempt supplies (e.g. residential rent, financial services) do not. Input VAT needs a valid tax invoice (full tax invoice above R5,000; abridged invoice allowed up to R5,000). Input VAT on entertainment and, in most cases, motor cars is denied. VAT201 is due by the 25th after the period ends (last business day of the month when filed on eFiling). Records are kept for 5 years.\n'+
   'Individual income tax 2026/27 (1 March 2026 to 28 February 2027), as used in this app: '+br+'. Rebates: primary R17,820, plus R9,765 at 65 to 74, plus R3,249 at 75 and older. Tax thresholds R99,000 / R153,250 / R171,300 by age. Medical scheme fees tax credit R376 per month for the first two members and R254 per month for each further member.\n'+
   'Company tax: 27% for a standard company. Small business corporation (section 12E) rates: 0% to R99,000; 7% above R99,000 to R365,000; R18,620 plus 21% above R365,000 to R550,000; R57,470 plus 27% above R550,000.\n'+
@@ -1315,7 +1319,8 @@ function turns(){
   while(m.length&&m[0].role!=='user')m.shift();return m}
 async function stream(kind,msgs,sys,onTok,signal){
   let r;
-  if(kind==='claude')r=await fetch(GW+'/anthropic/v1/messages',{method:'POST',signal,headers:{'x-api-key':GWK,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:MODELS.claude,max_tokens:1024,stream:true,system:sys,messages:msgs})});
+  if(kind==='groq'||kind==='groqv'){if(!GROQ_OK())throw new Error('Groq key not set');r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal,headers:{'Authorization':'Bearer '+ls('bcs_groq_key'),'content-type':'application/json'},body:JSON.stringify({model:kind==='groqv'?GROQ_VISION:GROQ_MODEL,stream:true,temperature:0.1,max_tokens:2000,messages:[{role:'system',content:sys}].concat(msgs)})})}
+  else if(kind==='claude')r=await fetch(GW+'/anthropic/v1/messages',{method:'POST',signal,headers:{'x-api-key':GWK,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:MODELS.claude,max_tokens:1024,stream:true,system:sys,messages:msgs})});
   else r=await fetch(GW+'/openai/v1/chat/completions',{method:'POST',signal,headers:{'Authorization':'Bearer '+GWK,'content-type':'application/json'},body:JSON.stringify({model:MODELS.gpt,stream:true,messages:[{role:'system',content:sys}].concat(msgs)})});
   if(!r.ok){let m='';try{m=(await r.text()).slice(0,160)}catch(_){}throw new Error('status '+r.status+(m?' '+m:''))}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='';
@@ -1326,21 +1331,33 @@ async function stream(kind,msgs,sys,onTok,signal){
   return out.trim()}
 async function ask(q){
   if(!authed())return;
-  const pref=ls(MDL)==='gpt'?'gpt':'claude',order=pref==='gpt'?['gpt','claude']:['claude','gpt'];
-  const sys=sysPrompt()+'\n\n'+ctxText(),msgs=turns(),w=say('\u2026','f');let lastErr=null;const errs=[];
+  if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
+  const pref=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq',order=[pref].concat(['groq','claude','gpt'].filter(k=>k!==pref)).filter(k=>k!=='groq'||GROQ_OK());
+  const cx=frCalc(q),sys=sysPrompt()+'\n\n'+frExcerpts(q)+(cx?'\n\nEXACT FIGURE (worked out by the app; use it exactly and do not recalculate): '+cx:'')+'\n\n'+ctxText(),msgs=turns(),w=say('\u2026','f');let lastErr=null;const errs=[];
   ctl=window.AbortController?new AbortController():null;
   for(const kind of order){
-    let first=true;const t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},45000);
+    let first=true;const t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},kind==='groq'?20000:45000);
     try{
       const a=await stream(kind,msgs,sys,txt=>{if(!authed()){try{ctl&&ctl.abort()}catch(_){}return}w.textContent=txt;log.scrollTop=log.scrollHeight},ctl?ctl.signal:undefined);
       clearTimeout(t);if(!authed())return;w.textContent=a;hist.push({role:'assistant',content:a});speak(a);return}
     catch(e){clearTimeout(t);if(!authed()||!tab){w.remove();return}lastErr=e;errs.push(kind+': '+((e&&e.message)||e));if(ctl&&ctl.signal.aborted){ctl=window.AbortController?new AbortController():null}w.textContent='\u2026'}}
+  const off=frCalc(q)||frLibAnswer(q);
+  if(off){w.textContent='Offline answer (the AI could not be reached): '+off;hist.push({role:'assistant',content:off});try{speak(off)}catch(_){};return}
   if(hist.length&&hist[hist.length-1].role==='user')hist.pop();
   const m=String(lastErr&&lastErr.message||'');
   w.textContent='FRIDAY could not reach the AI. '+(/Failed to fetch|NetworkError|Load failed|abort/i.test(m)?'Check the internet connection. If it is fine, the browser may be blocking this file from calling the gateway (CORS).':m)+(errs.length?' Details: '+errs.join(' | '):'')+' Ask again in a moment.'}
 async function send(text){
   const q=String(text||inp.value).trim();if(!q||busy||!authed())return;inp.value='';say(q,'u');hist.push({role:'user',content:q});busy=true;
-  try{const l=local(q);if(l)reply(l);else await ask(q)}finally{busy=false}}
+  try{
+    const online=navigator.onLine!==false;
+    const taxy=/\b(vat|tax|invoice|vat201|sars|company|income|rebate|provisional|itr14)\b/i.test(q);
+    if(!online){
+      const c=frCalc(q);
+      if(c)reply(c);
+      else{const l=local(q);if(l)reply(l);else{const lib=frLibAnswer(q);if(lib)reply('Offline (no network): '+lib);else await ask(q)}}
+    }else if(taxy){await ask(q)}
+    else{const l=local(q);if(l)reply(l);else await ask(q)}
+  }finally{busy=false}}
 function mic(){
   if(!authed())return;
   if(!SR){say('This browser has no built-in voice typing. Tap the microphone on your keyboard instead.','f');return}
@@ -1355,10 +1372,10 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
-  const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=ls(MDL)==='gpt'?'gpt':'claude';v.checked=ls(VOX)!=='0';
+  const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
   u.onchange=()=>{ls(MDL,u.value)};v.onchange=()=>{ls(VOX,v.checked?'1':'0');if(!v.checked)try{speechSynthesis.cancel()}catch(_){}};
   pn.querySelector('#frG').onclick=()=>{S.style.display=S.style.display==='block'?'none':'block'};
   pn.querySelector('#frX').onclick=()=>open(false);pn.querySelector('#frN').onclick=()=>send();micB.onclick=mic;
@@ -1565,11 +1582,12 @@ async function run(kind,parts){
   const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ctl&&ctl.abort()}catch(_){}},70000);
   try{return parse(await window.frStream(kind,[{role:'user',content}],SYS(),()=>{},ctl?ctl.signal:undefined))}finally{clearTimeout(t)}}
 async function extractAI(f){
-  const gptFirst=(()=>{try{return localStorage.getItem('bcs_friday_model')==='gpt'}catch(_){return false}})(),order=gptFirst?['gpt','claude']:['claude','gpt'];let err=null;
+  if(!ls('bcs_groq_key')&&!window.__groqAsked){window.__groqAsked=true;const k=prompt('Paste your Groq key once. It is saved only in this phone\'s browser.');if(k&&k.trim())ls('bcs_groq_key',k.trim())}
+  const gptFirst=(()=>{try{return localStorage.getItem('bcs_friday_model')==='gpt'}catch(_){return false}})(),order=(GROQ_OK()?['groqv']:[]).concat(gptFirst?['gpt','claude']:['claude','gpt']);let err=null;
   if(isPdf(f)){
     if(f.size<=10e6){try{return await run('claude',[{pdf:await b64(f)}])}catch(e){err=e}}
     let imgs;try{imgs=await pdfToImages(f)}catch(e){throw err&&!/PDF reader/.test(e.message)?err:e}
-    for(const k of order){try{return await run(k,imgs)}catch(e){err=e}}
+    for(const k of order.filter(k=>k!=='groqv'||imgs.length<=3)){try{return await run(k,imgs)}catch(e){err=e}}
     throw err}
   const parts=[{img:await imgB64(f)}];
   for(const k of order){try{return await run(k,parts)}catch(e){err=e}}
@@ -2034,5 +2052,102 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
     if(!(e.target.closest&&e.target.closest('#tcpl'))) draw(false);
   },true);
 })();
+</script>
+<script>
+/* PDF reader: reads the text of a PDF on this phone, using the app's own PDF reader. */
+function openPdfReader(){
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:96;background:#fff;color:#111;overflow:auto;padding:16px;font:14px system-ui,sans-serif;box-sizing:border-box';
+  ov.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">PDF reader</b><button type=button data-x style="padding:8px 12px">Close</button></div>'+
+    '<p style="color:#5b6678">Pick a PDF. It is read on this phone. Scanned PDFs have no text, so they cannot be read here.</p>'+
+    '<input type=file accept="application/pdf"><div data-st style="margin:10px 0;color:#5b6678"></div><div data-res></div>'+
+    '<button type=button data-cp hidden style="margin-top:10px;padding:12px 16px;border-radius:8px;background:#0b3d2e;color:#fff;border:0;width:100%">Copy all text</button>';
+  document.body.appendChild(ov);
+  const st=ov.querySelector('[data-st]'),res=ov.querySelector('[data-res]'),cp=ov.querySelector('[data-cp]');
+  let all='';
+  ov.querySelector('[data-x]').onclick=()=>ov.remove();
+  ov.querySelector('input').onchange=async ev=>{
+    const f=ev.target.files[0];if(!f)return;
+    res.innerHTML='';cp.hidden=true;all='';st.textContent='Reading '+f.name+' ...';
+    try{
+      const pages=await pdfPages(f);
+      pages.forEach((t,i)=>{
+        all+=(all?'\n\n':'')+'Page '+(i+1)+'\n'+(t||'(no text on this page)');
+        const d=document.createElement('div');d.style.cssText='border:1px solid #dfe3ea;border-radius:8px;padding:10px;margin-bottom:10px';
+        const h=document.createElement('div');h.style.cssText='font-size:12px;color:#5b6678';h.textContent='Page '+(i+1);
+        const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap;margin:6px 0 0;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace';p.textContent=t||'(no text on this page)';
+        d.append(h,p);res.appendChild(d);
+      });
+      st.textContent=pages.length+' page(s) read.';
+      if(pages.every(t=>!t.trim()))st.textContent='No text found. This PDF is probably a scanned picture.';
+      cp.hidden=false;
+    }catch(e){st.textContent='Could not read this PDF: '+((e&&e.message)||e)}
+  };
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText(all);cp.textContent='Copied'}catch(e){st.textContent='Copy failed. Select the text and copy it instead.'}};
+}
+</script>
+<script>
+/* FRIDAY brain: offline VAT and tax calculations, an SA tax reference library that feeds the AI,
+   and an offline answer from the library when the AI cannot be reached. No money or key is sent anywhere. */
+var FR_LIB=[
+ {k:['registration','register','threshold','compulsory','voluntary'],a:'VAT registration is compulsory when taxable supplies exceed R2,300,000 in any 12-month period. Voluntary registration is allowed from R120,000 of taxable supplies. These are the thresholds stated in this app; confirm the current figures on the SARS website.'},
+ {k:['vat rate','standard rate','15 percent','zero rated','zero-rated','exempt supplies'],a:'The standard VAT rate is 15%. Zero-rated supplies (such as exports and basic foodstuffs) still allow input VAT claims. Exempt supplies (such as residential rent and financial services) do not allow input VAT claims.'},
+ {k:['vat201','vat 201','vat return','vat submit'],a:'To prepare a VAT201: add up the output VAT on your sales, then deduct the input VAT on valid tax invoices for your purchases. The difference is payable to SARS, or refundable if input VAT is higher. File and pay on eFiling by the 25th after the end of the VAT period.'},
+ {k:['tax invoice','valid invoice','input vat','claim input'],a:'Input VAT can only be claimed with a valid tax invoice. This app uses a full tax invoice above R5,000 and allows an abridged invoice up to R5,000; confirm the details with SARS before claiming.'},
+ {k:['company tax','corporate tax','27 percent','standard company','taxable income'],a:'A standard company pays 27% tax on taxable income. The tax year runs 1 March to 28 February. Taxable income is profit before tax plus the add-backs (fines, penalties, SARS interest, private expenses, depreciation in the books and capital items expensed) less the wear-and-tear allowance and any assessed loss brought forward.'},
+ {k:['small business','small business corporation','12e','sbc'],a:'A small business corporation under section 12E pays: 0% up to R99,000; 7% above R99,000 up to R365,000; R18,620 plus 21% above R365,000 up to R550,000; R57,470 plus 27% above R550,000. The company must meet all the section 12E conditions.'},
+ {k:['provisional tax','provisional','interim payment','top up payment'],a:'Companies normally pay provisional tax twice a year and settle any balance at year end. Underpaying can attract penalties and interest, so estimate taxable income carefully. Confirm the due dates on eFiling or with SARS.'},
+ {k:['wear and tear','wear tear','depreciation','capital items','asset allowance'],a:'Depreciation in the books and capital items expensed are added back for tax. The wear-and-tear allowance on qualifying assets is deducted instead.'},
+ {k:['fines','penalties','sars interest'],a:'Fines, penalties and SARS interest are not deductible, so they are added back in the tax computation.'},
+ {k:['private expenses','non business','personal expenses','drawings'],a:'Private and non-business expenses are not deductible, so they are added back in the tax computation.'},
+ {k:['itr14','itr 14','company return','income tax return'],a:'Companies file the ITR14 income tax return on eFiling. The tax computation in this app is a working paper: check every figure against the ITR14 for the year before you submit.'},
+ {k:['rebate','rebates','tax bracket','brackets','individual tax'],a:'Individual tax for 1 March 2026 to 28 February 2027 uses the brackets in this app. Rebates: primary R17,820, plus R9,765 at ages 65 to 74, plus R3,249 at 75 and older. Confirm each year on the SARS website.'},
+ {k:['medical credit','medical scheme','medical aid'],a:'Medical scheme fees tax credit, as stated in this app: R376 per month for the first two members and R254 per month for each further member. Confirm the current amounts with SARS.'},
+ {k:['keep records','record keeping','five years','5 years'],a:'Keep tax records, invoices and bank statements for at least five years.'},
+ {k:['submit','how to pay','pay sars','efiling','e filing'],a:'To submit and pay: log in to eFiling, prepare the return (VAT201 for VAT, ITR14 for companies), check every figure, submit, then pay by the due date using the payment reference SARS shows. Confirm the deadline for your period.'}
+];
+function frNorm(q){return String(q).toLowerCase().replace(/[^a-z0-9%\s]/g,' ').replace(/\s+/g,' ').trim()}
+function frLibScore(e,s){var n=0;e.k.forEach(function(k){if((' '+s+' ').indexOf(' '+k+' ')>-1)n++});return n}
+function frLibBest(q){
+  var s=frNorm(q),best=null,bs=0;
+  FR_LIB.forEach(function(e){var n=frLibScore(e,s);if(n>bs){bs=n;best=e}});
+  return bs>0?best:null;
+}
+/* Reference notes added to the AI's instructions for this question (the best matches only) */
+function frExcerpts(q){
+  var s=frNorm(q),hits=FR_LIB.map(function(e){return{e:e,n:frLibScore(e,s)}}).filter(function(x){return x.n>0}).sort(function(a,b){return b.n-a.n}).slice(0,3);
+  if(!hits.length)return '';
+  return 'REFERENCE NOTES (South African tax, from this app; use them, and say when something must be confirmed with SARS):\n'+hits.map(function(h){return '- '+h.e.a}).join('\n');
+}
+/* Offline answer from the library, used only when the AI cannot be reached */
+function frLibAnswer(q){var e=frLibBest(q);return e?e.a:null}
+function frNum(s){var m=s.match(/\d{1,3}(?: \d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/);if(!m)return null;var v=parseFloat(m[0].replace(/ /g,''));return isNaN(v)?null:v}
+function frMoney(v){return 'R '+Number(v).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function frSbcTax(v){return v<=99000?0:v<=365000?(v-99000)*0.07:v<=550000?18620+(v-365000)*0.21:57470+(v-550000)*0.27}
+/* Exact maths the offline brain can do: VAT in and out, company tax, small business tax */
+function frCalc(q){
+  var s=frNorm(q);
+  var v=frNum(s);if(v==null)return null;
+  if(/\bvat\b/.test(s)){
+    if(/\b(excl|excluding|exclusive|ex vat|plus vat|add vat|before vat|without vat)\b/.test(s)){
+      return 'On an amount of '+frMoney(v)+' excluding VAT: VAT at 15% is '+frMoney(v*0.15)+', so the total including VAT is '+frMoney(v*1.15)+'.';
+    }
+    if(/\b(incl|including|inclusive|with vat|vat included)\b/.test(s)){
+      return 'If '+frMoney(v)+' includes VAT: the VAT in it is '+frMoney(v*15/115)+' and the amount excluding VAT is '+frMoney(v/1.15)+'.';
+    }
+    return 'If '+frMoney(v)+' includes VAT: the VAT in it is '+frMoney(v*15/115)+' and the amount excluding VAT is '+frMoney(v/1.15)+'. If it excludes VAT: the VAT is '+frMoney(v*0.15)+' and the total is '+frMoney(v*1.15)+'. Tell me which one applies if you want a single answer.';
+  }
+  if(/\btax\b/.test(s)&&/small business|\bsbc\b|12e/.test(s)){
+    return 'Small business corporation tax on taxable income of '+frMoney(v)+' is '+frMoney(frSbcTax(v))+' (section 12E rates). Confirm with SARS or your accountant.';
+  }
+  if(/\btax\b/.test(s)&&/company|corporate/.test(s)){
+    return 'Company tax at 27% on taxable income of '+frMoney(v)+' is '+frMoney(v*0.27)+'. Taxable income must be worked out after the add-backs and allowances. Confirm with SARS or your accountant.';
+  }
+  return null;
+}
+
+/* FRIDAY memory: the last 12 messages are kept on this phone and restored when the app opens */
+try{const h=JSON.parse(localStorage.getItem('bcs_friday_hist')||'[]');if(Array.isArray(h)&&h.length)hist=h.slice(-12)}catch(_){}
+setInterval(function(){try{localStorage.setItem('bcs_friday_hist',JSON.stringify(hist.slice(-12)))}catch(_){}},3000);
 </script>
 </body></html>
