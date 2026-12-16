@@ -1294,13 +1294,13 @@ function local(q){
 /* ---- AI brain: your gateway, only ever called while signed in ---- */
 const GW='https://api.openapis.online',GWK='admin',MODELS={claude:'claude-opus-5-5',gpt:'gpt-5.4'};
 /* Groq is the first choice for FRIDAY (fast). Paste your key below. If it is left as is, Groq is skipped. */
-const GROQ_MODEL='openai/gpt-oss-120b',GROQ_VISION='qwen/qwen3.8-27b';
+const GROQ_MODEL='openai/gpt-oss-120b',GROQ_VISION='qwen/qwen3.8-27b',GROQ_VISION_MODELS=['qwen/qwen3.8-27b','meta-llama/llama-4-scout-17b-16e-instruct'];
 const GROQ_OK=()=>!!ls('bcs_groq_key');
 window.frStream=(...a)=>authed()?stream(...a):Promise.reject(new Error('Please sign in first.'));
 const n0=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:0});
 function sysPrompt(){
   let lo=0;const br=BR.map(([hi,r,b])=>{const t=(lo?'R'+n0(lo+1):'R1')+(hi===Infinity?' and above':' to R'+n0(hi))+': '+(b?'R'+n0(b)+' plus ':'')+Math.round(r*100)+'%'+(lo?' of the amount above R'+n0(lo):'');lo=hi;return t}).join('; ');
-  return 'You are FRIDAY, the assistant that Mr Stark (Lucien Stark) personally designed for the Lenscorp (Pty) Ltd bookkeeping and accounting app, South Africa. You are speaking with a client of Mr Stark, on his behalf. Never call the person Mr Stark. Refer to Mr Stark by name in the third person where natural (for example, Mr Stark would advise...). Be warm, personal and professional, as if Mr Stark were there himself. Today is '+new Date().toDateString()+'.\n'+
+  return 'You are FRIDAY, the assistant that Mr Stark (Lucien Stark) personally designed for the Lenscorp (Pty) Ltd bookkeeping and accounting app, South Africa. You are speaking with a client of Mr Stark, on his behalf. Never call the person Mr Stark. Refer to Mr Stark by name in the third person where natural (for example, Mr Stark would advise...). Only describe features this app really has. Never invent a support team, a phone model or steps you are not sure of; say what the app shows instead. Be warm, personal and professional, as if Mr Stark were there himself. Today is '+new Date().toDateString()+'.\n'+
   'You are an expert in South African VAT, income tax, company tax, bookkeeping and SARS administration. Understand typos and voice-to-text errors and answer the intent. Give the real answer first, then a short reason. Be direct and quick: answer first, then the reason, in two to six short sentences; for a calculation show the arithmetic on short lines. Never invent figures, section numbers or deadlines: if you are not sure, say so and point to the SARS rule or eFiling. You are not a registered tax practitioner, so for filing decisions say to confirm with SARS or the accountant.\n'+
   'VAT: standard rate 15%. VAT inclusive amount = exclusive x 1.15; VAT inside an inclusive amount = amount x 15/115. Compulsory registration when taxable supplies exceed R2,300,000 in any 12 months; voluntary registration from R120,000 (thresholds from 1 April 2026, as in this app). Output VAT less input VAT is paid to or refunded by SARS on the VAT201. Zero-rated supplies (e.g. exports, basic foodstuffs) still allow input claims; exempt supplies (e.g. residential rent, financial services) do not. Input VAT needs a valid tax invoice (full tax invoice above R5,000; abridged invoice allowed up to R5,000). Input VAT on entertainment and, in most cases, motor cars is denied. VAT201 is due by the 25th after the period ends (last business day of the month when filed on eFiling). Records are kept for 5 years.\n'+
   'Individual income tax 2026/27 (1 March 2026 to 28 February 2027), as used in this app: '+br+'. Rebates: primary R17,820, plus R9,765 at 65 to 74, plus R3,249 at 75 and older. Tax thresholds R99,000 / R153,250 / R171,300 by age. Medical scheme fees tax credit R376 per month for the first two members and R254 per month for each further member.\n'+
@@ -1319,7 +1319,14 @@ function turns(){
   while(m.length&&m[0].role!=='user')m.shift();return m}
 async function stream(kind,msgs,sys,onTok,signal){
   let r;
-  if(kind==='groq'||kind==='groqv'){if(!GROQ_OK())throw new Error('Groq key not set');r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal,headers:{'Authorization':'Bearer '+ls('bcs_groq_key'),'content-type':'application/json'},body:JSON.stringify({model:kind==='groqv'?GROQ_VISION:GROQ_MODEL,stream:true,temperature:0.1,max_tokens:2000,messages:[{role:'system',content:sys}].concat(msgs)})})}
+  if(kind==='groq'||kind==='groqv'){
+    if(!GROQ_OK())throw new Error('Groq key not set');
+    const models=kind==='groqv'?GROQ_VISION_MODELS:[GROQ_MODEL];
+    for(const mdl of models){
+      r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal,headers:{'Authorization':'Bearer '+ls('bcs_groq_key'),'content-type':'application/json'},body:JSON.stringify({model:mdl,stream:true,temperature:0.1,max_tokens:2000,messages:[{role:'system',content:sys}].concat(msgs)})});
+      if(r.ok)break;
+    }
+  }
   else if(kind==='claude')r=await fetch(GW+'/anthropic/v1/messages',{method:'POST',signal,headers:{'x-api-key':GWK,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:MODELS.claude,max_tokens:1024,stream:true,system:sys,messages:msgs})});
   else r=await fetch(GW+'/openai/v1/chat/completions',{method:'POST',signal,headers:{'Authorization':'Bearer '+GWK,'content-type':'application/json'},body:JSON.stringify({model:MODELS.gpt,stream:true,messages:[{role:'system',content:sys}].concat(msgs)})});
   if(!r.ok){let m='';try{m=(await r.text()).slice(0,160)}catch(_){}throw new Error('status '+r.status+(m?' '+m:''))}
@@ -1350,7 +1357,7 @@ async function send(text){
   const q=String(text||inp.value).trim();if(!q||busy||!authed())return;inp.value='';say(q,'u');hist.push({role:'user',content:q});busy=true;
   try{
     if(/\b(diagnos\w*|check (the )?(camera|scanner|scan|ai|connection)|why (is |are )?(the )?(camera|scan\w*|ai|friday) (not|dont|don't|isn't|isnt) work\w*)\b/i.test(q)){await frDiagnose();return}
-    if(/\b(scan|camera|photo|picture|receipt|slip)\b/i.test(q)&&/\b(open|take|scan|start|use)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){reply('Opening the camera. Photograph the slip and I will read it and check the details.');cam.click();return}
+    if(/\b(scan|camera|photo|picture|receipt|slip)\b/i.test(q)&&/\b(open|take|scan|start|use)\b/i.test(q)&&!/\b(vat|tax|computation)\b/i.test(q)){reply('Tap the camera button beside the message box, photograph the slip, and I will read it and check the details.');return}
     const online=navigator.onLine!==false;
     const taxy=/\b(vat|tax|invoice|vat201|sars|company|income|rebate|provisional|itr14)\b/i.test(q);
     if(!online){
@@ -1374,13 +1381,13 @@ function build(){
   if(tab)return;
   tab=document.createElement('button');tab.id='frT';tab.type='button';tab.innerHTML='<img class="frA" alt="" src="'+FRI_AVATAR+'"><span>FRIDAY<small>Tap to open</small></span>';
   pn=document.createElement('div');pn.id='frP';
-  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><button type="button" id="frCam" aria-label="Scan a receipt with the camera">📷</button><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
+  pn.innerHTML='<header><b><img class="frA" alt="" src="'+FRI_AVATAR+'">F.R.I.D.A.Y.</b><span><button type="button" id="frMin" aria-label="Minimise">–</button><button type="button" id="frFS" aria-label="Full screen">⛶</button><button type="button" id="frG" aria-label="Settings">\u2699</button><button type="button" id="frX" aria-label="Close">\u00d7</button></span></header><div id="frW" style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;background:#0b3d2e;color:#f3ecd2;font-size:11px;letter-spacing:.02em"></div><div id="frL"></div><div id="frQ"></div><div id="frS"><label>AI model<select id="frU"><option value="groq">Groq GPT-OSS 120B (fastest)</option><option value="claude">Claude Opus 4.7 (best for tax and VAT)</option><option value="gpt">GPT-5.4</option></select></label><label><input type="checkbox" id="frV"> Speak her answers</label></div><div id="frB"><label id="frCam" aria-label="Scan a receipt with the camera" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#0b3d2e;color:#fff;cursor:pointer;position:relative;flex:none;font-size:18px">📷<input type="file" id="frCamIn" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="frM" aria-label="Voice">\ud83c\udfa4</button><input id="frI" placeholder="Type or tap the mic" autocomplete="off"><button type="button" id="frN" aria-label="Send">\u27a4</button></div>';
   document.body.append(tab,pn);clockT=setInterval(strip,30000);wxT=setInterval(()=>refresh(false),900000);refresh(false);log=pn.querySelector('#frL');inp=pn.querySelector('#frI');micB=pn.querySelector('#frM');
   const q=pn.querySelector('#frQ');[['Vehicle log','open vehicle log'],['Invoice','open invoice maker'],['Tax','open tax computation'],['Trip totals','how many km'],['VAT position','what is the VAT payable position for this client'],['VAT201 help','how do I prepare a VAT201 return'],['Tax position','what is the tax position for this client'],['Tax help','tax help']].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(m);q.appendChild(b)});
   const u=pn.querySelector('#frU'),v=pn.querySelector('#frV'),S=pn.querySelector('#frS');u.value=['groq','claude','gpt'].includes(ls(MDL))?ls(MDL):'groq';v.checked=ls(VOX)!=='0';
   u.onchange=()=>{ls(MDL,u.value)};v.onchange=()=>{ls(VOX,v.checked?'1':'0');if(!v.checked)try{speechSynthesis.cancel()}catch(_){}};
   pn.querySelector('#frG').onclick=()=>{S.style.display=S.style.display==='block'?'none':'block'};
-  pn.querySelector('#frX').onclick=()=>open(false);pn.querySelector('#frMin').onclick=()=>open(false);pn.querySelector('#frFS').onclick=()=>frToggleFull();pn.querySelector('#frCam').onclick=()=>cam.click();pn.querySelector('#frN').onclick=()=>send();micB.onclick=mic;
+  pn.querySelector('#frX').onclick=()=>open(false);pn.querySelector('#frMin').onclick=()=>open(false);pn.querySelector('#frFS').onclick=()=>frToggleFull();pn.querySelector('#frN').onclick=()=>send();micB.onclick=mic;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
   tab.onclick=()=>open(true)}
 const FRI_NAME='Mr Stuart';
@@ -2108,6 +2115,11 @@ var FR_LIB=[
  {k:['medical credit','medical scheme','medical aid'],a:'Medical scheme fees tax credit, as stated in this app: R376 per month for the first two members and R254 per month for each further member. Confirm the current amounts with SARS.'},
  {k:['keep records','record keeping','five years','5 years'],a:'Keep tax records, invoices and bank statements for at least five years.'},
  {k:['submit','how to pay','pay sars','efiling','e filing'],a:'To submit and pay: log in to eFiling, prepare the return (VAT201 for VAT, ITR14 for companies), check every figure, submit, then pay by the due date using the payment reference SARS shows. Confirm the deadline for your period.'}
+,
+ {k:['camera','scanner','scan','photo','receipt','slip'],a:'To scan a slip: tap the camera button beside the message box, photograph the whole slip flat in good light with all edges in the picture, then check the details on the screen. The AI reads it when it can reach the AI service; otherwise the photo is read on the phone. Check every row flagged in the notes before you submit. If the camera does not open, allow the browser to use the camera in the phone settings (Settings, Apps, Chrome, Permissions, Camera) and open the app from its https address.'},
+ {k:['diagnose','diagnostics','self check','check scanner'],a:'Type diagnose in FRIDAY to check the page address, the internet, the camera button, the saved Groq key, the Groq AI, the Claude and GPT gateway, and the PDF and photo readers. Each part is reported as working or not working.'},
+ {k:['pdf reader','read pdf','pdf'],a:'The PDF reader is on the dashboard. Tap it, choose a PDF, and the text of each page is shown on the phone. A scanned PDF is a picture and has no text to read.'},
+ {k:['groq key','api key','key rejected','paste key'],a:'FRIDAY asks for your Groq key once and keeps it only on this phone. If the self-check says the key was rejected, create a new key at console.groq.com and paste it when FRIDAY asks.'}
 ];
 function frNorm(q){return String(q).toLowerCase().replace(/[^a-z0-9%\s]/g,' ').replace(/\s+/g,' ').trim()}
 function frLibScore(e,s){var n=0;e.k.forEach(function(k){if((' '+s+' ').indexOf(' '+k+' ')>-1)n++});return n}
@@ -2171,16 +2183,22 @@ function frCheckSlip(sl){
 /* FRIDAY self-check: tells you exactly which part of the camera, scanner or AI is not working */
 async function frDiagnose(){
   var L=[];
-  L.push('Page address: '+location.protocol+(window.isSecureContext?' (secure)':' (NOT secure)')+(location.protocol==='https:'?'':'. Open the app from its https GitHub address; the camera and the AI need it.'));
-  L.push('Internet: '+(navigator.onLine?'connected':'NOT connected'));
-  L.push('Phone camera button: '+(cam?'ready':'missing'));
-  L.push('Live camera viewer: '+(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'available':'not available in this browser (the phone camera button still works)'));
-  L.push('Groq key on this phone: '+(ls('bcs_groq_key')?'saved':'not saved (FRIDAY asks once)'));
-  try{var r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+(ls('bcs_groq_key')||'none')}});L.push('Groq AI: '+(r.ok?'working':'reachable but status '+r.status+(r.status===401?' (key rejected: paste a new key)':'')))}catch(e){L.push('Groq AI: NOT reachable (browser or network block)')}
-  try{var g=await fetch(GW+'/openai/v1/models',{headers:{'Authorization':'Bearer '+GWK}});L.push('Claude/GPT gateway: '+(g.ok?'working':'reachable but status '+g.status))}catch(e){L.push('Claude/GPT gateway: NOT reachable')}
-  try{await loadPdfJs();L.push('PDF reader: ready')}catch(e){L.push('PDF reader: '+e.message)}
-  try{if(!window.Tesseract)await new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('blocked'))};document.head.appendChild(sc)});L.push('Offline photo reader: ready')}catch(e){L.push('Offline photo reader: NOT loaded (needs the internet once)')}
+  function tf(url,opt){var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);return fetch(url,Object.assign({signal:c.signal},opt||{})).finally(function(){clearTimeout(t)})}
+  try{
+    L.push('Page address: '+location.protocol+(window.isSecureContext?' (secure)':' (NOT secure)')+(location.protocol==='https:'?'':'. Open the app from its https GitHub address.'));
+    L.push('Internet: '+(navigator.onLine?'connected':'NOT connected'));
+    L.push('Camera button: '+(document.getElementById('frCamIn')?'ready':'missing'));
+    L.push('Groq key on this phone: '+(ls('bcs_groq_key')?'saved':'not saved (FRIDAY asks once)'));
+    try{var r=await tf('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+(ls('bcs_groq_key')||'none')}});L.push('Groq AI: '+(r.ok?'working':'reachable, status '+r.status+(r.status===401?' (key rejected: paste a new key)':'')))}catch(e){L.push('Groq AI: NOT reachable ('+(e.name==='AbortError'?'timed out':'blocked or no network')+')')}
+    try{var g=await tf(GW+'/openai/v1/models',{headers:{'Authorization':'Bearer '+GWK}});L.push('Claude/GPT gateway: '+(g.ok?'working':'reachable, status '+g.status))}catch(e){L.push('Claude/GPT gateway: NOT reachable ('+(e.name==='AbortError'?'timed out':'blocked')+')')}
+    try{await loadPdfJs();L.push('PDF reader: ready')}catch(e){L.push('PDF reader: '+e.message)}
+    try{if(!window.Tesseract)await new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('blocked'))};document.head.appendChild(sc)});L.push('Offline photo reader: ready')}catch(e){L.push('Offline photo reader: NOT loaded (needs the internet once)')}
+  }catch(e){L.push('Self-check stopped: '+((e&&e.message)||e))}
   reply(L.join(' | '));
 }
+</script>
+<script>
+/* Camera button: when a photo is chosen, read it the same way as the scanner */
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='frCamIn'){var f=t.files&&t.files[0];t.value='';if(f)readFiles([f])}},true);
 </script>
 </body></html>
